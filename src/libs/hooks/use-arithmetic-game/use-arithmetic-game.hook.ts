@@ -16,6 +16,10 @@ import {
 import { useLanguageSync } from "~/libs/hooks/use-language-sync/use-language-sync.hook";
 import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type ValueOf } from "~/libs/types/types";
+import {
+	type LevelLimitDetails,
+	toLevelLimitDetails,
+} from "~/modules/entitlement/entitlement";
 
 const EMPTY_EQUATIONS: ArithmeticLevelDto["equations"] = [];
 
@@ -32,6 +36,7 @@ type UseArithmeticGameReturn = {
 	hasSubmitError: boolean;
 	isSubmitting: boolean;
 	level: ArithmeticLevelDto | null;
+	limitDetails: LevelLimitDetails | null;
 	status: ValueOf<typeof DataStatus>;
 	submitResult: ArithmeticAttemptResponseDto | null;
 };
@@ -107,9 +112,13 @@ const useArithmeticGame = ({
 		};
 	}, [dispatch, game.id, levelId]);
 
+	// A spent allowance is not a load failure and has its own surface, so it is
+	// kept away from the error kinds, whose only job is picking a fallback message.
+	const limitDetails = toLevelLimitDetails(error);
+
 	let errorKind: null | ValueOf<typeof ErrorKind> = null;
 
-	if (error) {
+	if (error && !limitDetails) {
 		errorKind = error.status === HTTPCode.NOT_FOUND ? ErrorKind.NOT_FOUND : ErrorKind.GENERIC;
 	}
 
@@ -121,6 +130,7 @@ const useArithmeticGame = ({
 		hasSubmitError,
 		isSubmitting,
 		level,
+		limitDetails,
 		status,
 		submitResult,
 	};

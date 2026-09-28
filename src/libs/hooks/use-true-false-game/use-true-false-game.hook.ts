@@ -13,6 +13,10 @@ import { useAppSelector } from "~/libs/hooks/use-app-selector/use-app-selector.h
 import { useLanguageSync } from "~/libs/hooks/use-language-sync/use-language-sync.hook";
 import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type ThunkErrorPayload, type ValueOf } from "~/libs/types/types";
+import {
+	type LevelLimitDetails,
+	toLevelLimitDetails,
+} from "~/modules/entitlement/entitlement";
 
 type UseTrueFalseGameProperties = {
 	game: GameDescriptionDto;
@@ -30,6 +34,7 @@ type UseTrueFalseGameReturn = {
 	hasSubmitError: boolean;
 	isSubmitting: boolean;
 	level: null | TrueFalseGameLevelDto;
+	limitDetails: LevelLimitDetails | null;
 	results: null | TrueFalseGameResultDto[];
 	status: ValueOf<typeof DataStatus>;
 };
@@ -144,9 +149,13 @@ const useTrueFalseGame = ({
 		(level?.statements.length ?? EMPTY_ARRAY_LENGTH) > EMPTY_ARRAY_LENGTH &&
 		level?.statements.every((s) => s.id in answers) === true;
 
+	// A spent allowance is not a load failure and has its own surface, so it is
+	// kept away from the error kinds, whose only job is picking a fallback message.
+	const limitDetails = toLevelLimitDetails(error);
+
 	let errorKind: null | ValueOf<typeof ErrorKind> = null;
 
-	if (error) {
+	if (error && !limitDetails) {
 		errorKind = error.status === HTTPCode.NOT_FOUND ? ErrorKind.NOT_FOUND : ErrorKind.GENERIC;
 	}
 
@@ -161,6 +170,7 @@ const useTrueFalseGame = ({
 		hasSubmitError,
 		isSubmitting,
 		level,
+		limitDetails,
 		results,
 		status,
 	};

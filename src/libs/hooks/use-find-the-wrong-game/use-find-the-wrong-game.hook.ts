@@ -24,6 +24,10 @@ import { useAppSelector } from "~/libs/hooks/use-app-selector/use-app-selector.h
 import { useLanguageSync } from "~/libs/hooks/use-language-sync/use-language-sync.hook";
 import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type Point, type ValueOf } from "~/libs/types/types";
+import {
+	type LevelLimitDetails,
+	toLevelLimitDetails,
+} from "~/modules/entitlement/entitlement";
 
 const MS_PER_SECOND = 1000;
 const MIN_DURATION_SECONDS = 0;
@@ -45,6 +49,7 @@ type UseFindTheWrongGameReturn = {
 	interactionMode: ValueOf<typeof InteractionMode>;
 	isSubmitting: boolean;
 	level: FindTheWrongLevelDto | null;
+	limitDetails: LevelLimitDetails | null;
 	markCount: number;
 	markers: Marker[];
 	markLimit: number;
@@ -205,9 +210,13 @@ const useFindTheWrongGame = ({
 		};
 	}, [dispatch, game.id, levelIdString]);
 
+	// A spent allowance is not a load failure and has its own surface, so it is
+	// kept away from the error kinds, whose only job is picking a fallback message.
+	const limitDetails = toLevelLimitDetails(error);
+
 	let errorKind: null | ValueOf<typeof ErrorKind> = null;
 
-	if (error) {
+	if (error && !limitDetails) {
 		errorKind = error.status === HTTPCode.NOT_FOUND ? ErrorKind.NOT_FOUND : ErrorKind.GENERIC;
 	}
 
@@ -222,6 +231,7 @@ const useFindTheWrongGame = ({
 		interactionMode,
 		isSubmitting,
 		level,
+		limitDetails,
 		markCount,
 		markers,
 		markLimit,

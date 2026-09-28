@@ -1,5 +1,11 @@
 import { ErrorKind } from "~/games/arithmetic/arithmetic";
-import { Button, FallbackMessage, Link, Loader } from "~/libs/components/components";
+import {
+	Button,
+	FallbackMessage,
+	LimitReachedNotice,
+	Link,
+	Loader,
+} from "~/libs/components/components";
 import { DataStatus } from "~/libs/enums/enums";
 import { getValidClassNames } from "~/libs/helpers/helpers";
 import { useArithmeticGame, useCallback, useTranslation } from "~/libs/hooks/hooks";
@@ -20,6 +26,7 @@ const ArithmeticLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =
 		hasSubmitError,
 		isSubmitting,
 		level,
+		limitDetails,
 		status,
 		submitResult,
 	} = useArithmeticGame({ game, levelId });
@@ -30,6 +37,12 @@ const ArithmeticLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =
 
 	if (status === DataStatus.PENDING || status === DataStatus.IDLE) {
 		return <Loader variant="overlay" />;
+	}
+
+	// Checked before the error kinds: a spent allowance arrives as a rejection
+	// like any other, but it is the one the player can act on.
+	if (limitDetails) {
+		return <LimitReachedNotice details={limitDetails} />;
 	}
 
 	if (status === DataStatus.REJECTED) {

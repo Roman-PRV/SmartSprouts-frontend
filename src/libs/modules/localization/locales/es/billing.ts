@@ -1,3 +1,10 @@
-// Deliberately empty: the namespace ships with the entitlement data layer so the
-// tier keys have somewhere to land, and FE-15 fills it with the strings it needs.
-export const billing = {};
+const billing = {
+	limitReached: {
+		completed: "Has terminado todos los niveles disponibles hoy.",
+		resets: "Podrás jugar de nuevo el {{time}}.",
+		started: "Has abierto todos los niveles disponibles hoy.",
+		title: "Esto es todo por hoy",
+	},
+};
+
+export { billing };

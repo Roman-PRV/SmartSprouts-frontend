@@ -4,7 +4,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DataStatus } from "~/libs/enums/enums";
+import { DataStatus, ServerErrorType } from "~/libs/enums/enums";
 import { type GameDescriptionDto } from "~/libs/types/types";
 
 const {
@@ -177,5 +177,45 @@ describe("useArithmeticGame", () => {
 		const { result } = renderGameHook();
 
 		expect(result.current.errorKind).toBe("not_found");
+	});
+
+	// Two truths about one rejection would be one too many: a consumer reading
+	// the error kind without knowing about limits would call a spent allowance
+	// a failed load.
+	it("reports a spent allowance as details and not as an error kind", () => {
+		setSliceState({
+			currentStatus: DataStatus.REJECTED,
+			error: {
+				details: {
+					limit_kind: "started",
+					purchasing_enabled: true,
+					resets_at: "2026-09-29T00:00:00Z",
+				},
+				errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+				message: "Limit reached",
+				status: 403,
+			},
+		});
+
+		const { result } = renderGameHook();
+
+		expect(result.current.limitDetails).toEqual({
+			limit_kind: "started",
+			purchasing_enabled: true,
+			resets_at: "2026-09-29T00:00:00Z",
+		});
+		expect(result.current.errorKind).toBeNull();
+	});
+
+	it("leaves the error kind alone for a failure that is not a limit", () => {
+		setSliceState({
+			currentStatus: DataStatus.REJECTED,
+			error: { message: "Server error", status: 500 },
+		});
+
+		const { result } = renderGameHook();
+
+		expect(result.current.errorKind).toBe("generic");
+		expect(result.current.limitDetails).toBeNull();
 	});
 });

@@ -1,0 +1,43 @@
+import { formatLocalDateTime } from "~/libs/helpers/helpers";
+import { useTranslation } from "~/libs/hooks/hooks";
+import { type LevelLimitDetails, LimitKind } from "~/modules/entitlement/entitlement";
+
+import styles from "./styles.module.css";
+
+type Properties = {
+	details: LevelLimitDetails;
+};
+
+/**
+ * What a player sees when the day's allowance is spent.
+ *
+ * The two counters get their own wording: an account stopped at the start
+ * limit while completions remain would otherwise read a message contradicting
+ * the numbers on its own profile.
+ *
+ * Announced politely rather than as an alert — a spent allowance is the
+ * product working as designed, not a fault, and the child has usually just
+ * finished playing when it appears.
+ */
+const LimitReachedNotice: React.FC<Properties> = ({ details }) => {
+	const { i18n, t } = useTranslation();
+
+	const message =
+		details.limit_kind === LimitKind.STARTED
+			? t("billing.limitReached.started")
+			: t("billing.limitReached.completed");
+
+	return (
+		<div className={styles["notice"]} role="status">
+			<h2 className={styles["notice__title"]}>{t("billing.limitReached.title")}</h2>
+			<p className={styles["notice__message"]}>{message}</p>
+			<p className={styles["notice__reset"]}>
+				{t("billing.limitReached.resets", {
+					time: formatLocalDateTime(details.resets_at, i18n.language),
+				})}
+			</p>
+		</div>
+	);
+};
+
+export { LimitReachedNotice };

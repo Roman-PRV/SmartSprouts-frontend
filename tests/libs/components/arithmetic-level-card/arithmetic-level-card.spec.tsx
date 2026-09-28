@@ -37,6 +37,7 @@ const { mockGameState } = vi.hoisted(() => ({
 			title: "Multiply by 3",
 			title_audio_url: null,
 		},
+		limitDetails: null as null | Record<string, unknown>,
 		status: "fulfilled",
 		submitResult: null,
 	},
@@ -69,6 +70,8 @@ const renderCard = (): void => {
 describe("ArithmeticLevelCard", () => {
 	beforeEach(() => {
 		mockGameState.level.operator = "×";
+		mockGameState.limitDetails = null;
+		mockGameState.status = "fulfilled";
 	});
 
 	afterEach(() => {
@@ -95,5 +98,21 @@ describe("ArithmeticLevelCard", () => {
 		renderCard();
 
 		expect(screen.getByText("3 + 1 =")).toBeInTheDocument();
+	});
+
+	// The refusal arrives as a rejection like any other, so the notice has to
+	// win over the fallback message that every other rejection gets.
+	it("shows the limit notice instead of a load error when the allowance is spent", () => {
+		mockGameState.status = "rejected";
+		mockGameState.limitDetails = {
+			limit_kind: "started",
+			purchasing_enabled: true,
+			resets_at: "2026-09-29T00:00:00Z",
+		};
+
+		renderCard();
+
+		expect(screen.getByRole("status")).toBeInTheDocument();
+		expect(screen.getByText(/opened every level/i)).toBeInTheDocument();
 	});
 });
