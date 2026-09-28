@@ -15,6 +15,7 @@ import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type ThunkErrorPayload, type ValueOf } from "~/libs/types/types";
 import {
 	type LevelLimitDetails,
+	submitWithReopen,
 	toLevelLimitDetails,
 } from "~/modules/entitlement/entitlement";
 
@@ -54,6 +55,7 @@ const useTrueFalseGame = ({
 	const [results, setResults] = useState<null | TrueFalseGameResultDto[]>(null);
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 	const [hasSubmitError, setHasSubmitError] = useState<boolean>(false);
+	const [submitLimitDetails, setSubmitLimitDetails] = useState<LevelLimitDetails | null>(null);
 
 	const handleSubmit = useCallback(async (): Promise<void> => {
 		if (!level || isSubmitting || results !== null) {
@@ -62,36 +64,43 @@ const useTrueFalseGame = ({
 
 		setIsSubmitting(true);
 		setHasSubmitError(false);
+		setSubmitLimitDetails(null);
 
-		try {
-			const answersArray = Object.entries(answers).map(([statementId, answer]) => ({
+		// Built once, so the retry after a reopen sends the same answers.
+		const payload = {
+			answers: Object.entries(answers).map(([statementId, answer]) => ({
 				answer,
 				statement_id: Number(statementId),
-			}));
+			})),
+			level_id: level.id,
+		};
 
-			const result = await dispatch(
-				trueFalseGameActions.submitAttempt({
-					gameId: game.id,
-					levelId: String(levelId),
-					payload: {
-						answers: answersArray,
-						level_id: level.id,
-					},
-				})
-			).unwrap();
+		const { limitDetails, result } = await submitWithReopen({
+			reopen: () =>
+				dispatch(
+					trueFalseGameActions.getLevelById({ gameId: game.id, levelId: String(levelId) })
+				).unwrap(),
+			submit: () =>
+				dispatch(
+					trueFalseGameActions.submitAttempt({
+						gameId: game.id,
+						levelId: String(levelId),
+						payload,
+					})
+				).unwrap(),
+		});
 
-			setResults(result.results);
-		} catch {
-			setHasSubmitError(true);
-		} finally {
-			setIsSubmitting(false);
-		}
+		setResults(result?.results ?? null);
+		setSubmitLimitDetails(limitDetails);
+		setHasSubmitError(result === null && limitDetails === null);
+		setIsSubmitting(false);
 	}, [level, isSubmitting, results, answers, dispatch, game.id, levelId]);
 
 	const handleReset = useCallback((): void => {
 		setAnswers({});
 		setResults(null);
 		setHasSubmitError(false);
+		setSubmitLimitDetails(null);
 		localStorage.removeItem(storageKey);
 	}, [storageKey]);
 
@@ -151,7 +160,7 @@ const useTrueFalseGame = ({
 
 	// A spent allowance is not a load failure and has its own surface, so it is
 	// kept away from the error kinds, whose only job is picking a fallback message.
-	const limitDetails = toLevelLimitDetails(error);
+	const limitDetails = submitLimitDetails ?? toLevelLimitDetails(error);
 
 	let errorKind: null | ValueOf<typeof ErrorKind> = null;
 

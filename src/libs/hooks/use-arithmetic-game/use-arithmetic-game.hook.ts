@@ -18,6 +18,7 @@ import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type ValueOf } from "~/libs/types/types";
 import {
 	type LevelLimitDetails,
+	submitWithReopen,
 	toLevelLimitDetails,
 } from "~/modules/entitlement/entitlement";
 
@@ -62,6 +63,7 @@ const useArithmeticGame = ({
 	const [submitResult, setSubmitResult] = useState<ArithmeticAttemptResponseDto | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 	const [hasSubmitError, setHasSubmitError] = useState<boolean>(false);
+	const [submitLimitDetails, setSubmitLimitDetails] = useState<LevelLimitDetails | null>(null);
 
 	const handleSubmit = useCallback(async (): Promise<void> => {
 		if (!board.allMatched || isSubmitting || submitResult !== null) {
@@ -70,28 +72,38 @@ const useArithmeticGame = ({
 
 		setIsSubmitting(true);
 		setHasSubmitError(false);
+		setSubmitLimitDetails(null);
 
-		try {
-			const result = await dispatch(
-				arithmeticGameActions.submitAttempt({
-					gameId: game.id,
-					levelId: String(levelId),
-					payload: { answers: board.buildAnswers() },
-				})
-			).unwrap();
+		// Built once, so the retry after a reopen sends the same answers rather
+		// than whatever the board happens to hold a moment later.
+		const payload = { answers: board.buildAnswers() };
 
-			setSubmitResult(result);
-		} catch {
-			setHasSubmitError(true);
-		} finally {
-			setIsSubmitting(false);
-		}
+		const { limitDetails, result } = await submitWithReopen({
+			reopen: () =>
+				dispatch(
+					arithmeticGameActions.getLevelById({ gameId: game.id, levelId: String(levelId) })
+				).unwrap(),
+			submit: () =>
+				dispatch(
+					arithmeticGameActions.submitAttempt({
+						gameId: game.id,
+						levelId: String(levelId),
+						payload,
+					})
+				).unwrap(),
+		});
+
+		setSubmitResult(result);
+		setSubmitLimitDetails(limitDetails);
+		setHasSubmitError(result === null && limitDetails === null);
+		setIsSubmitting(false);
 	}, [board, isSubmitting, submitResult, dispatch, game.id, levelId]);
 
 	const handleReset = useCallback((): void => {
 		board.reset();
 		setSubmitResult(null);
 		setHasSubmitError(false);
+		setSubmitLimitDetails(null);
 	}, [board]);
 
 	useLanguageSync(
@@ -114,7 +126,7 @@ const useArithmeticGame = ({
 
 	// A spent allowance is not a load failure and has its own surface, so it is
 	// kept away from the error kinds, whose only job is picking a fallback message.
-	const limitDetails = toLevelLimitDetails(error);
+	const limitDetails = submitLimitDetails ?? toLevelLimitDetails(error);
 
 	let errorKind: null | ValueOf<typeof ErrorKind> = null;
 

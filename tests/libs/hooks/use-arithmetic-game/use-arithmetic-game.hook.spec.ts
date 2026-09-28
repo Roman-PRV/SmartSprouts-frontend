@@ -152,6 +152,59 @@ describe("useArithmeticGame", () => {
 		expect(result.current.submitResult).toEqual(MOCK_RESPONSE);
 	});
 
+	// The child has just finished working, so the refusal must not land as a
+	// failed submission — that reads as a wrong answer.
+	it("reports a submission refused by the limit as details, not as an error", async () => {
+		mockBoard.allMatched = true;
+		mockUnwrap.mockRejectedValueOnce({
+			details: {
+				limit_kind: "completed",
+				purchasing_enabled: true,
+				resets_at: "2026-09-30T00:00:00Z",
+			},
+			errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+			message: "Limit reached",
+			status: 403,
+		});
+
+		const { result } = renderGameHook();
+
+		await act(async () => {
+			await result.current.handleSubmit();
+		});
+
+		expect(result.current.limitDetails).toEqual({
+			limit_kind: "completed",
+			purchasing_enabled: true,
+			resets_at: "2026-09-30T00:00:00Z",
+		});
+		expect(result.current.hasSubmitError).toBe(false);
+		expect(result.current.submitResult).toBeNull();
+	});
+
+	// FR-005c: nothing was counted, so the level is opened again and the same
+	// answers go back out with nothing shown to the child.
+	it("reopens and resends silently when the tab went stale overnight", async () => {
+		mockBoard.allMatched = true;
+		mockUnwrap.mockRejectedValueOnce({
+			errorType: ServerErrorType.LEVEL_NOT_OPENED_TODAY,
+			message: "Open this level before submitting",
+			status: 403,
+		});
+
+		const { result } = renderGameHook();
+
+		await act(async () => {
+			await result.current.handleSubmit();
+		});
+
+		expect(mockGetLevelById).toHaveBeenCalledWith({ gameId: "game-1", levelId: "3" });
+		expect(mockSubmitAttempt).toHaveBeenCalledTimes(2);
+		expect(result.current.submitResult).toEqual(MOCK_RESPONSE);
+		expect(result.current.hasSubmitError).toBe(false);
+		expect(result.current.limitDetails).toBeNull();
+	});
+
 	it("resets the board and clears the result on reset", async () => {
 		mockBoard.allMatched = true;
 		const { result } = renderGameHook();

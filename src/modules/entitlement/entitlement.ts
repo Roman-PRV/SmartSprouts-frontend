@@ -14,7 +14,7 @@ export { entitlementApi };
 /** @planned FE-15 renders the allowance indicator on top of this. */
 export { useEntitlement } from "./hooks/hooks";
 export { LimitKind } from "./libs/enums/enums";
-export { toLevelLimitDetails } from "./libs/helpers/helpers";
+export { submitWithReopen, toLevelLimitDetails } from "./libs/helpers/helpers";
 export { type LevelLimitDetails } from "./libs/types/types";
 export { getEntitlement } from "./slices/actions";
 export { reducer } from "./slices/entitlement.slice";

@@ -26,6 +26,7 @@ import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type Point, type ValueOf } from "~/libs/types/types";
 import {
 	type LevelLimitDetails,
+	submitWithReopen,
 	toLevelLimitDetails,
 } from "~/modules/entitlement/entitlement";
 
@@ -87,6 +88,7 @@ const useFindTheWrongGame = ({
 	const [submitResult, setSubmitResult] = useState<null | SubmitAttemptResponseDto>(null);
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 	const [hasSubmitError, setHasSubmitError] = useState<boolean>(false);
+	const [submitLimitDetails, setSubmitLimitDetails] = useState<LevelLimitDetails | null>(null);
 	const startReference = useRef<number>(Date.now());
 
 	const isMarkerMode = interactionMode === InteractionMode.MARKER;
@@ -117,32 +119,36 @@ const useFindTheWrongGame = ({
 
 		setIsSubmitting(true);
 		setHasSubmitError(false);
+		setSubmitLimitDetails(null);
 
-		try {
-			const result = isMarkerMode
-				? matchTapsToItems(markers, matchables, startReference.current)
-				: matchStrokesToItems(strokes, matchables);
-			const elapsed = Math.round((Date.now() - startReference.current) / MS_PER_SECOND);
-			const durationSeconds = Math.min(
-				Math.max(elapsed, MIN_DURATION_SECONDS),
-				MAX_DURATION_SECONDS
-			);
-			const payload = buildSubmitPayload(result, durationSeconds, interactionMode);
+		// Scored and timed once, so the retry after a reopen sends the same
+		// marks and the same duration rather than charging for the round trip.
+		const matched = isMarkerMode
+			? matchTapsToItems(markers, matchables, startReference.current)
+			: matchStrokesToItems(strokes, matchables);
+		const elapsed = Math.round((Date.now() - startReference.current) / MS_PER_SECOND);
+		const durationSeconds = Math.min(Math.max(elapsed, MIN_DURATION_SECONDS), MAX_DURATION_SECONDS);
+		const payload = buildSubmitPayload(matched, durationSeconds, interactionMode);
 
-			const response = await dispatch(
-				findTheWrongGameActions.submitAttempt({
-					gameId: game.id,
-					levelId: levelIdString,
-					payload,
-				})
-			).unwrap();
+		const { limitDetails, result } = await submitWithReopen({
+			reopen: () =>
+				dispatch(
+					findTheWrongGameActions.getLevelById({ gameId: game.id, levelId: levelIdString })
+				).unwrap(),
+			submit: () =>
+				dispatch(
+					findTheWrongGameActions.submitAttempt({
+						gameId: game.id,
+						levelId: levelIdString,
+						payload,
+					})
+				).unwrap(),
+		});
 
-			setSubmitResult(response);
-		} catch {
-			setHasSubmitError(true);
-		} finally {
-			setIsSubmitting(false);
-		}
+		setSubmitResult(result);
+		setSubmitLimitDetails(limitDetails);
+		setHasSubmitError(result === null && limitDetails === null);
+		setIsSubmitting(false);
 	}, [
 		level,
 		isSubmitting,
@@ -172,6 +178,7 @@ const useFindTheWrongGame = ({
 		clearStrokes();
 		clearMarkers();
 		setHasSubmitError(false);
+		setSubmitLimitDetails(null);
 		startReference.current = Date.now();
 	}, [clearStrokes, clearMarkers]);
 
@@ -212,7 +219,7 @@ const useFindTheWrongGame = ({
 
 	// A spent allowance is not a load failure and has its own surface, so it is
 	// kept away from the error kinds, whose only job is picking a fallback message.
-	const limitDetails = toLevelLimitDetails(error);
+	const limitDetails = submitLimitDetails ?? toLevelLimitDetails(error);
 
 	let errorKind: null | ValueOf<typeof ErrorKind> = null;
 
