@@ -18,6 +18,7 @@ describe("Validation Schemas", () => {
 		it("should normalize email (trimming and lowercasing)", () => {
 			const result = emailSchema.safeParse("  Test@Example.COM  ");
 			expect(result.success).toBe(true);
+
 			if (result.success) {
 				expect(result.data).toBe("test@example.com");
 			}
@@ -50,6 +51,7 @@ describe("Validation Schemas", () => {
 		it("should validate name with whitespace (trimming)", () => {
 			const result = nameSchema.safeParse("  John  ");
 			expect(result.success).toBe(true);
+
 			if (result.success) {
 				expect(result.data).toBe("John");
 			}
@@ -77,6 +79,7 @@ describe("Validation Schemas", () => {
 			const result = passwordSchema.safeParse(passwordWithSpaces);
 
 			expect(result.success).toBe(true);
+
 			if (result.success) {
 				expect(result.data).toBe(passwordWithSpaces);
 			}
@@ -99,7 +102,7 @@ describe("Validation Schemas", () => {
 
 			if (!result.success) {
 				const issue = result.error.issues.find(
-					(i) => i.message === VALIDATION_MESSAGES.PW_CONTAINS_NUMBER
+					(index) => index.message === VALIDATION_MESSAGES.PW_CONTAINS_NUMBER
 				);
 				expect(issue).toBeDefined();
 			}
@@ -112,7 +115,7 @@ describe("Validation Schemas", () => {
 
 			if (!result.success) {
 				const issue = result.error.issues.find(
-					(i) => i.message === VALIDATION_MESSAGES.PW_CONTAINS_LOWERCASE
+					(index) => index.message === VALIDATION_MESSAGES.PW_CONTAINS_LOWERCASE
 				);
 				expect(issue).toBeDefined();
 			}
@@ -125,7 +128,7 @@ describe("Validation Schemas", () => {
 
 			if (!result.success) {
 				const issue = result.error.issues.find(
-					(i) => i.message === VALIDATION_MESSAGES.PW_CONTAINS_UPPERCASE
+					(index) => index.message === VALIDATION_MESSAGES.PW_CONTAINS_UPPERCASE
 				);
 				expect(issue).toBeDefined();
 			}

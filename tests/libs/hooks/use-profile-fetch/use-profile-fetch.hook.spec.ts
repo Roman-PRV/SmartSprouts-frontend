@@ -31,9 +31,8 @@ vi.mock("~/modules/profile/profile", () => ({
 // ─── Imports (after vi.mock calls) ───────────────────────────────────────────
 
 import { useAppSelector } from "~/libs/hooks/use-app-selector/use-app-selector.hook";
-import { fetchProfile } from "~/modules/profile/profile";
-
 import { useProfileFetch } from "~/libs/hooks/use-profile-fetch/use-profile-fetch.hook";
+import { fetchProfile } from "~/modules/profile/profile";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

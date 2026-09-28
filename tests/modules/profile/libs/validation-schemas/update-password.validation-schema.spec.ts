@@ -25,7 +25,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "current_password",
+				(index) => index.path[FIRST_INDEX] === "current_password",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_REQUIRED);
 		}
@@ -42,7 +42,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password_confirmation",
+				(index) => index.path[FIRST_INDEX] === "new_password_confirmation",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_REQUIRED);
 		}
@@ -59,7 +59,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password",
+				(index) => index.path[FIRST_INDEX] === "new_password",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.MIN_PW_LENGTH);
 		}
@@ -76,7 +76,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password",
+				(index) => index.path[FIRST_INDEX] === "new_password",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_CONTAINS_NUMBER);
 		}
@@ -93,7 +93,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password",
+				(index) => index.path[FIRST_INDEX] === "new_password",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_CONTAINS_UPPERCASE);
 		}
@@ -110,7 +110,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password",
+				(index) => index.path[FIRST_INDEX] === "new_password",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_CONTAINS_LOWERCASE);
 		}
@@ -127,7 +127,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password_confirmation",
+				(index) => index.path[FIRST_INDEX] === "new_password_confirmation",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_DO_NOT_MATCH);
 		}
@@ -144,7 +144,7 @@ describe("updatePasswordValidationSchema", () => {
 
 		if (!result.success) {
 			const issue = result.error.issues.find(
-				(i) => i.path[FIRST_INDEX] === "new_password",
+				(index) => index.path[FIRST_INDEX] === "new_password",
 			);
 			expect(issue?.message).toBe(VALIDATION_MESSAGES.PW_MUST_BE_NEW);
 		}
