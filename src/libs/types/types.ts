@@ -7,7 +7,6 @@ export { type LevelCardProperties } from "./level-card-properties.type";
 export { type LevelDescriptionDto, type LevelProgress } from "./level-description-dto.type";
 export { type Point } from "./point.type";
 export { type Polygon } from "./polygon.type";
-export { type ServerErrorDetail } from "./server-error-detail.type";
 export { type ServerErrorResponse } from "./server-error-response.type";
 export { type StageSize } from "./stage-size.type";
 export { type Stroke } from "./stroke.type";

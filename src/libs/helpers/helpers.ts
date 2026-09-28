@@ -9,6 +9,7 @@ export { isThunkErrorPayload } from "./is-thunk-error-payload/is-thunk-error-pay
 export { normalizeError } from "./normalize-error/normalize-error.helper";
 export { pointInPolygon } from "./point-in-polygon/point-in-polygon.helper";
 export { polygonIoU } from "./polygon-iou/polygon-iou.helper";
+export { toServerErrorType } from "./to-server-error-type/to-server-error-type.helper";
 export { toThunkError } from "./to-thunk-error/to-thunk-error.helper";
 export { toastError } from "./toast-error/toast-error.helper";
 export { validateFormData } from "./validation/validation.helper";

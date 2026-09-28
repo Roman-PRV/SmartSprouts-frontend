@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ContentType } from "~/libs/enums/enums";
+import { ContentType, ServerErrorType } from "~/libs/enums/enums";
 import { BaseHTTPApi, type RequestOptions } from "~/libs/modules/api/base-http-api";
 import {
 	resetUnauthorizedHandler,
@@ -23,6 +23,7 @@ type MockResponse = {
 	json: () => Promise<unknown>;
 	ok: boolean;
 	status?: number;
+	statusText?: string;
 };
 
 class TestApi extends BaseHTTPApi {
@@ -154,6 +155,91 @@ describe("BaseHTTPApi request helpers", () => {
 
 		await api.runVoid("path", { method: HTTPMethod.DELETE });
 		expect(getLoadOptions()).not.toHaveProperty("signal");
+	});
+});
+
+describe("BaseHTTPApi refusal parsing", () => {
+	let api: TestApi;
+
+	beforeEach(() => {
+		api = createApi();
+		vi.clearAllMocks();
+	});
+
+	it("reads the cause and its details off a refusal", async () => {
+		mockHttp.load.mockResolvedValueOnce({
+			json: () =>
+				Promise.resolve({
+					details: { limit_kind: "started", purchasing_enabled: true },
+					error_type: "LEVEL_LIMIT_REACHED",
+					message: "You have already opened every level available today",
+				}),
+			ok: false,
+			status: HTTPCode.FORBIDDEN,
+		});
+
+		await expect(api.load("path", { hasAuth: false, method: HTTPMethod.GET })).rejects.toMatchObject({
+			details: { limit_kind: "started", purchasing_enabled: true },
+			errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+		});
+	});
+
+	// The field is snake_case on the wire. Reading the camelCase spelling is
+	// what made every refusal look alike before this.
+	it("does not read a camelCase spelling the backend never sends", async () => {
+		mockHttp.load.mockResolvedValueOnce({
+			json: () => Promise.resolve({ errorType: "LEVEL_LIMIT_REACHED", message: "refused" }),
+			ok: false,
+			status: HTTPCode.FORBIDDEN,
+		});
+
+		await expect(api.load("path", { hasAuth: false, method: HTTPMethod.GET })).rejects.toMatchObject({
+			errorType: ServerErrorType.COMMON,
+		});
+	});
+
+	it("falls back to COMMON for an error that names no cause", async () => {
+		mockHttp.load.mockResolvedValueOnce({
+			json: () => Promise.resolve({ message: "Server error" }),
+			ok: false,
+			status: HTTPCode.INTERNAL_SERVER_ERROR,
+		});
+
+		await expect(api.load("path", { hasAuth: false, method: HTTPMethod.GET })).rejects.toMatchObject({
+			errorType: ServerErrorType.COMMON,
+			message: "Server error",
+		});
+	});
+
+	// Laravel always sends a message; a proxy standing in front of it need not.
+	it("falls back to the status text when the body names no message", async () => {
+		mockHttp.load.mockResolvedValueOnce({
+			json: () => Promise.resolve({ error_type: "LEVEL_LIMIT_REACHED" }),
+			ok: false,
+			status: HTTPCode.FORBIDDEN,
+			statusText: "Forbidden",
+		});
+
+		await expect(
+			api.load("path", { hasAuth: false, method: HTTPMethod.GET })
+		).rejects.toMatchObject({
+			errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+			message: "Forbidden",
+		});
+	});
+
+	it("falls back to the status text when the body is not JSON", async () => {
+		mockHttp.load.mockResolvedValueOnce({
+			json: () => Promise.reject(new Error("Unexpected token")),
+			ok: false,
+			status: HTTPCode.INTERNAL_SERVER_ERROR,
+			statusText: "Internal Server Error",
+		});
+
+		await expect(api.load("path", { hasAuth: false, method: HTTPMethod.GET })).rejects.toMatchObject({
+			errorType: ServerErrorType.COMMON,
+			message: "Internal Server Error",
+		});
 	});
 });
 

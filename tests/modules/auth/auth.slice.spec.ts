@@ -343,7 +343,6 @@ describe("auth slice", () => {
 
 		it("rejects with the 401 payload without dropping the token (the API layer handles that)", async () => {
 			const error = new HTTPError({
-				details: [],
 				errorType: ServerErrorType.COMMON,
 				message: "Unauthorized",
 				status: HTTPCode.UNAUTHORIZED,
