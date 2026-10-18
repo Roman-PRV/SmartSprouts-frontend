@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { LimitReachedNotice } from "~/libs/components/limit-reached-notice/limit-reached-notice";
+import { i18n, Language } from "~/libs/modules/localization/localization";
 import { type LevelLimitDetails } from "~/modules/entitlement/entitlement";
 
 const RESETS_AT = "2026-09-29T00:00:00Z";
@@ -17,6 +18,10 @@ const renderNotice = (limitKind: LevelLimitDetails["limit_kind"]): void => {
 };
 
 describe("LimitReachedNotice", () => {
+	beforeEach(async () => {
+		await i18n.changeLanguage(Language.EN);
+	});
+
 	afterEach(() => {
 		cleanup();
 	});
@@ -49,6 +54,23 @@ describe("LimitReachedNotice", () => {
 
 		renderNotice("started");
 
+		expect(screen.getByText((text) => text.includes(expected))).toBeInTheDocument();
+	});
+
+	// Language detection answers with whatever the browser, the query string or
+	// storage holds, and none of those is checked against the three the app
+	// speaks. A tag Intl cannot parse must not take the notice down with it.
+	it("still shows the reset moment when the detected language is nonsense", async () => {
+		await i18n.changeLanguage("not a language!");
+
+		const expected = new Intl.DateTimeFormat(Language.EN, {
+			dateStyle: "short",
+			timeStyle: "short",
+		}).format(new Date(RESETS_AT));
+
+		expect(() => {
+			renderNotice("started");
+		}).not.toThrow();
 		expect(screen.getByText((text) => text.includes(expected))).toBeInTheDocument();
 	});
 

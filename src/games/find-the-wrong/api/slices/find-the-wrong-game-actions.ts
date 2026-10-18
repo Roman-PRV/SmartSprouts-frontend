@@ -40,7 +40,11 @@ const getLevelById = createAsyncThunk<FindTheWrongLevelDto, GetLevelByIdPayload,
  * today's open. Routing it through the slice would blank the board mid-submit
  * — or, on a network failure, replace it with "could not load the level".
  */
-const recordLevelOpen = createAsyncThunk<FindTheWrongLevelDto, GetLevelByIdPayload, AsyncThunkConfig>(
+const recordLevelOpen = createAsyncThunk<
+	FindTheWrongLevelDto,
+	GetLevelByIdPayload,
+	AsyncThunkConfig
+>(
 	`${sliceName}/record-level-open`,
 	async ({ gameId, levelId }, { extra, rejectWithValue }) => {
 		try {

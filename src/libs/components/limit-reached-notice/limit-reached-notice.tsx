@@ -1,5 +1,6 @@
 import { formatLocalDateTime } from "~/libs/helpers/helpers";
 import { useTranslation } from "~/libs/hooks/hooks";
+import { Language } from "~/libs/modules/localization/localization";
 import { type LevelLimitDetails, LimitKind } from "~/modules/entitlement/entitlement";
 
 import styles from "./styles.module.css";
@@ -33,7 +34,10 @@ const LimitReachedNotice: React.FC<Properties> = ({ details }) => {
 			<p className={styles["notice__message"]}>{message}</p>
 			<p className={styles["notice__reset"]}>
 				{t("billing.limitReached.resets", {
-					time: formatLocalDateTime(details.resets_at, i18n.language),
+					// The resolved language, never the detected one: detection answers with
+					// whatever the browser, the query string or storage holds, and a tag
+					// Intl cannot parse would throw here instead of formatting.
+					time: formatLocalDateTime(details.resets_at, i18n.resolvedLanguage ?? Language.EN),
 				})}
 			</p>
 		</div>
