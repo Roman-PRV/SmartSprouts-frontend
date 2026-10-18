@@ -78,7 +78,7 @@ const useTrueFalseGame = ({
 		const { limitDetails, result } = await submitWithReopen({
 			reopen: () =>
 				dispatch(
-					trueFalseGameActions.getLevelById({ gameId: game.id, levelId: String(levelId) })
+					trueFalseGameActions.recordLevelOpen({ gameId: game.id, levelId: String(levelId) })
 				).unwrap(),
 			submit: () =>
 				dispatch(

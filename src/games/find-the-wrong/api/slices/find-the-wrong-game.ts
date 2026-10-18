@@ -1,9 +1,10 @@
-import { getLevelById, submitAttempt } from "./find-the-wrong-game-actions";
+import { getLevelById, recordLevelOpen, submitAttempt } from "./find-the-wrong-game-actions";
 import { actions } from "./find-the-wrong-game.slice";
 
 const allActions = {
 	...actions,
 	getLevelById,
+	recordLevelOpen,
 	submitAttempt,
 };
 

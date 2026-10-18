@@ -133,7 +133,7 @@ const useFindTheWrongGame = ({
 		const { limitDetails, result } = await submitWithReopen({
 			reopen: () =>
 				dispatch(
-					findTheWrongGameActions.getLevelById({ gameId: game.id, levelId: levelIdString })
+					findTheWrongGameActions.recordLevelOpen({ gameId: game.id, levelId: levelIdString })
 				).unwrap(),
 			submit: () =>
 				dispatch(

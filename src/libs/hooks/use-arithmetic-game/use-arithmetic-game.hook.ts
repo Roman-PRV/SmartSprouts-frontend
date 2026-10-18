@@ -81,7 +81,7 @@ const useArithmeticGame = ({
 		const { limitDetails, result } = await submitWithReopen({
 			reopen: () =>
 				dispatch(
-					arithmeticGameActions.getLevelById({ gameId: game.id, levelId: String(levelId) })
+					arithmeticGameActions.recordLevelOpen({ gameId: game.id, levelId: String(levelId) })
 				).unwrap(),
 			submit: () =>
 				dispatch(

@@ -34,6 +34,25 @@ const getLevelById = createAsyncThunk<TrueFalseGameLevelDto, GetLevelByIdPayload
 	}
 );
 
+/**
+ * The same request as `getLevelById`, with no reducer case and no reader for
+ * what it answers: the stale-tab recovery only needs the server to record
+ * today's open. Routing it through the slice would blank the board mid-submit
+ * — or, on a network failure, replace it with "could not load the level".
+ */
+const recordLevelOpen = createAsyncThunk<TrueFalseGameLevelDto, GetLevelByIdPayload, AsyncThunkConfig>(
+	`${sliceName}/record-level-open`,
+	async ({ gameId, levelId }, { extra, rejectWithValue }) => {
+		try {
+			const { trueFalseGameApi } = extra;
+
+			return await trueFalseGameApi.getLevelById(gameId, levelId);
+		} catch (error: unknown) {
+			return rejectWithValue(normalizeError(error));
+		}
+	}
+);
+
 const submitAttempt = createAsyncThunk<
 	TrueFalseGameAttemptResponseDto,
 	SubmitAttemptThunkPayload,
@@ -51,4 +70,4 @@ const submitAttempt = createAsyncThunk<
 	}
 );
 
-export { getLevelById, submitAttempt };
+export { getLevelById, recordLevelOpen, submitAttempt };

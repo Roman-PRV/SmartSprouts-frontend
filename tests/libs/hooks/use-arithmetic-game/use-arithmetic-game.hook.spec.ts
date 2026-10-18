@@ -12,6 +12,7 @@ const {
 	mockClearCurrentLevel,
 	mockDispatch,
 	mockGetLevelById,
+	mockRecordLevelOpen,
 	mockSubmitAttempt,
 	mockUnwrap,
 	mockUseLanguageSync,
@@ -27,6 +28,7 @@ const {
 		mockClearCurrentLevel: vi.fn().mockReturnValue({ type: "arithmetic-game/clear" }),
 		mockDispatch: vi.fn(() => ({ unwrap: mockUnwrap })),
 		mockGetLevelById: vi.fn().mockReturnValue({ type: "arithmetic-game/get" }),
+		mockRecordLevelOpen: vi.fn().mockReturnValue({ type: "arithmetic-game/record-open" }),
 		mockSubmitAttempt: vi.fn().mockReturnValue({ type: "arithmetic-game/submit" }),
 		mockUnwrap,
 		mockUseLanguageSync: vi.fn<(callback: () => void) => void>(),
@@ -37,6 +39,7 @@ vi.mock("~/games/arithmetic/arithmetic", () => ({
 	actions: {
 		clearCurrentLevel: mockClearCurrentLevel,
 		getLevelById: mockGetLevelById,
+		recordLevelOpen: mockRecordLevelOpen,
 		submitAttempt: mockSubmitAttempt,
 	},
 	ErrorKind: { GENERIC: "generic", NOT_FOUND: "not_found" },
@@ -198,7 +201,10 @@ describe("useArithmeticGame", () => {
 			await result.current.handleSubmit();
 		});
 
-		expect(mockGetLevelById).toHaveBeenCalledWith({ gameId: "game-1", levelId: "3" });
+		expect(mockRecordLevelOpen).toHaveBeenCalledWith({ gameId: "game-1", levelId: "3" });
+		// Only the mount fetch: the recovery must not reach the action that drives
+		// the screen, or the board goes under a loader in the middle of a submit.
+		expect(mockGetLevelById).toHaveBeenCalledOnce();
 		expect(mockSubmitAttempt).toHaveBeenCalledTimes(2);
 		expect(result.current.submitResult).toEqual(MOCK_RESPONSE);
 		expect(result.current.hasSubmitError).toBe(false);
