@@ -17,7 +17,9 @@ const isLimitKind = (value: unknown): value is LevelLimitDetails["limit_kind"] =
  * as a normalized payload, and from a rejected `unwrap()` as an unknown throw.
  *
  * A half-filled body counts as no refusal at all: the notice names a limit and
- * a reset time, and it has nothing to say without both.
+ * a reset time, and it has nothing to say without both. Nothing else is
+ * required — the refusal must never be downgraded to a generic failure over a
+ * field the screen does not depend on.
  */
 const toLevelLimitDetails = (error: unknown): LevelLimitDetails | null => {
 	if (!isThunkErrorPayload(error) || error.errorType !== ServerErrorType.LEVEL_LIMIT_REACHED) {
@@ -26,18 +28,15 @@ const toLevelLimitDetails = (error: unknown): LevelLimitDetails | null => {
 
 	const details = error.details;
 
-	if (
-		!details ||
-		!isLimitKind(details["limit_kind"]) ||
-		typeof details["resets_at"] !== "string" ||
-		typeof details["purchasing_enabled"] !== "boolean"
-	) {
+	if (!details || !isLimitKind(details["limit_kind"]) || typeof details["resets_at"] !== "string") {
 		return null;
 	}
 
 	return {
 		limit_kind: details["limit_kind"],
-		purchasing_enabled: details["purchasing_enabled"],
+		// Anything but a plain yes means do not advertise: an offer leading to a
+		// tier that cannot be bought is worse than no offer at all.
+		purchasing_enabled: details["purchasing_enabled"] === true,
 		resets_at: details["resets_at"],
 	};
 };

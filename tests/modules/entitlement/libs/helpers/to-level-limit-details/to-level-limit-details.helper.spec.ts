@@ -52,10 +52,22 @@ describe("toLevelLimitDetails", () => {
 			toLevelLimitDetails(refusal({ purchasing_enabled: true, resets_at: DETAILS.resets_at }))
 		).toBeNull();
 		expect(toLevelLimitDetails(refusal({ limit_kind: "started", purchasing_enabled: true }))).toBeNull();
+		expect(toLevelLimitDetails(refusal(noBodyAtAll))).toBeNull();
+	});
+
+	// The notice already has all it needs; the purchase flag only decides whether
+	// tiers get mentioned, and staying quiet is the safe answer to that.
+	it("falls back to advertising nothing when the purchase flag is unusable", () => {
 		expect(
 			toLevelLimitDetails(refusal({ limit_kind: "started", resets_at: DETAILS.resets_at }))
-		).toBeNull();
-		expect(toLevelLimitDetails(refusal(noBodyAtAll))).toBeNull();
+		).toEqual({
+			limit_kind: "started",
+			purchasing_enabled: false,
+			resets_at: DETAILS.resets_at,
+		});
+		expect(
+			toLevelLimitDetails(refusal({ ...DETAILS, purchasing_enabled: "yes" }))?.purchasing_enabled
+		).toBe(false);
 	});
 
 	it("answers null for a counter name it does not know", () => {
