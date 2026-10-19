@@ -114,5 +114,11 @@ describe("ArithmeticLevelCard", () => {
 
 		expect(screen.getByRole("status")).toBeInTheDocument();
 		expect(screen.getByText(/opened every level/i)).toBeInTheDocument();
+		// The notice is all that is left on screen, so the card has to hand it a
+		// way back to this game's own levels.
+		expect(screen.getByRole("link", { name: /back to levels/i })).toHaveAttribute(
+			"href",
+			`/games/${MOCK_GAME.id}`
+		);
 	});
 });

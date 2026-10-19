@@ -1,3 +1,4 @@
+import { ButtonLink } from "~/libs/components/components";
 import { formatLocalDateTime } from "~/libs/helpers/helpers";
 import { useTranslation } from "~/libs/hooks/hooks";
 import { Language } from "~/libs/modules/localization/localization";
@@ -6,6 +7,7 @@ import { type LevelLimitDetails, LimitKind } from "~/modules/entitlement/entitle
 import styles from "./styles.module.css";
 
 type Properties = {
+	backTo: string;
 	details: LevelLimitDetails;
 };
 
@@ -19,8 +21,11 @@ type Properties = {
  * Announced politely rather than as an alert — a spent allowance is the
  * product working as designed, not a fault, and the child has usually just
  * finished playing when it appears.
+ *
+ * It replaces the whole card, so it carries the way out itself: without the
+ * link the only exit from a refused submission is the browser's back button.
  */
-const LimitReachedNotice: React.FC<Properties> = ({ details }) => {
+const LimitReachedNotice: React.FC<Properties> = ({ backTo, details }) => {
 	const { i18n, t } = useTranslation();
 
 	const message =
@@ -40,6 +45,10 @@ const LimitReachedNotice: React.FC<Properties> = ({ details }) => {
 					time: formatLocalDateTime(details.resets_at, i18n.resolvedLanguage ?? Language.EN),
 				})}
 			</p>
+
+			<ButtonLink className={styles["notice__action"]} to={backTo} variant="secondary">
+				{t("games.actions.back")}
+			</ButtonLink>
 		</div>
 	);
 };

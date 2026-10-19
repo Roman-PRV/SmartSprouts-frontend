@@ -107,7 +107,7 @@ const FindTheWrongLevelCard: React.FC<LevelCardProperties> = ({ game, levelId })
 	// Checked before the error kinds: a spent allowance arrives as a rejection
 	// like any other, but it is the one the player can act on.
 	if (limitDetails) {
-		return <LimitReachedNotice details={limitDetails} />;
+		return <LimitReachedNotice backTo={`/games/${game.id}`} details={limitDetails} />;
 	}
 
 	if (status === DataStatus.REJECTED) {

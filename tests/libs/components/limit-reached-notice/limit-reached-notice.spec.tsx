@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
@@ -8,12 +9,16 @@ import { i18n, Language } from "~/libs/modules/localization/localization";
 import { type LevelLimitDetails } from "~/modules/entitlement/entitlement";
 
 const RESETS_AT = "2026-09-29T00:00:00Z";
+const BACK_TO = "/games/game-1";
 
 const renderNotice = (limitKind: LevelLimitDetails["limit_kind"]): void => {
 	render(
-		<LimitReachedNotice
-			details={{ limit_kind: limitKind, purchasing_enabled: true, resets_at: RESETS_AT }}
-		/>
+		<MemoryRouter>
+			<LimitReachedNotice
+				backTo={BACK_TO}
+				details={{ limit_kind: limitKind, purchasing_enabled: true, resets_at: RESETS_AT }}
+			/>
+		</MemoryRouter>
 	);
 };
 
@@ -72,6 +77,14 @@ describe("LimitReachedNotice", () => {
 			renderNotice("started");
 		}).not.toThrow();
 		expect(screen.getByText((text) => text.includes(expected))).toBeInTheDocument();
+	});
+
+	// The notice replaces the whole card, so without this link a refused
+	// submission leaves the browser's back button as the only way out.
+	it("offers a way back to the level list", () => {
+		renderNotice("started");
+
+		expect(screen.getByRole("link", { name: /back to levels/i })).toHaveAttribute("href", BACK_TO);
 	});
 
 	// Not an alert: a spent allowance is the product working as designed, and it
