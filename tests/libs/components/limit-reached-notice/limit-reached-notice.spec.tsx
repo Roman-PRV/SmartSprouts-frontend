@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
@@ -85,6 +85,14 @@ describe("LimitReachedNotice", () => {
 		renderNotice("started");
 
 		expect(screen.getByRole("link", { name: /back to levels/i })).toHaveAttribute("href", BACK_TO);
+	});
+
+	// Some screen readers announce a live region from a copy of it, and the copy
+	// cannot be followed — so the one way out must not live inside that region.
+	it("keeps the way out outside the announced region", () => {
+		renderNotice("started");
+
+		expect(within(screen.getByRole("status")).queryByRole("link")).not.toBeInTheDocument();
 	});
 
 	// Not an alert: a spent allowance is the product working as designed, and it

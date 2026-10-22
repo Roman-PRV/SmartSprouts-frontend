@@ -24,6 +24,8 @@ type Properties = {
  *
  * It replaces the whole card, so it carries the way out itself: without the
  * link the only exit from a refused submission is the browser's back button.
+ * That link stays outside the announced region, which some screen readers
+ * copy into a buffer where the copy can no longer be followed.
  */
 const LimitReachedNotice: React.FC<Properties> = ({ backTo, details }) => {
 	const { i18n, t } = useTranslation();
@@ -34,17 +36,19 @@ const LimitReachedNotice: React.FC<Properties> = ({ backTo, details }) => {
 			: t("billing.limitReached.completed");
 
 	return (
-		<div className={styles["notice"]} role="status">
-			<h2 className={styles["notice__title"]}>{t("billing.limitReached.title")}</h2>
-			<p className={styles["notice__message"]}>{message}</p>
-			<p className={styles["notice__reset"]}>
-				{t("billing.limitReached.resets", {
-					// The resolved language, never the detected one: detection answers with
-					// whatever the browser, the query string or storage holds, and a tag
-					// Intl cannot parse would throw here instead of formatting.
-					time: formatLocalDateTime(details.resets_at, i18n.resolvedLanguage ?? Language.EN),
-				})}
-			</p>
+		<div className={styles["notice"]}>
+			<div className={styles["notice__body"]} role="status">
+				<h2 className={styles["notice__title"]}>{t("billing.limitReached.title")}</h2>
+				<p className={styles["notice__message"]}>{message}</p>
+				<p className={styles["notice__reset"]}>
+					{t("billing.limitReached.resets", {
+						// The resolved language, never the detected one: detection answers with
+						// whatever the browser, the query string or storage holds, and a tag
+						// Intl cannot parse would throw here instead of formatting.
+						time: formatLocalDateTime(details.resets_at, i18n.resolvedLanguage ?? Language.EN),
+					})}
+				</p>
+			</div>
 
 			<ButtonLink className={styles["notice__action"]} to={backTo} variant="secondary">
 				{t("games.actions.back")}
