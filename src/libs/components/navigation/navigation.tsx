@@ -44,6 +44,7 @@ const Navigation: React.FC = () => {
 				{ isVisible: true, labelKey: "common.navigation.home", route: AppRoute.ROOT },
 				{ isVisible: true, labelKey: "common.navigation.games", route: AppRoute.GAMES },
 				{ isVisible: true, labelKey: "common.navigation.profile", route: AppRoute.PROFILE },
+				{ isVisible: true, labelKey: "common.navigation.plan", route: AppRoute.PLAN },
 				{
 					isVisible: isAdmin,
 					labelKey: "common.navigation.adminPanel",

@@ -28,6 +28,7 @@ const common = {
 		games: "Juegos",
 		home: "Inicio",
 		logout: "Cerrar sesión",
+		plan: "Plan",
 		profile: "Perfil",
 		toggleMenu: "Alternar menú",
 	},

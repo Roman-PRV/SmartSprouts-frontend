@@ -1,0 +1,20 @@
+.allowance {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-xs);
+	align-items: baseline;
+	justify-content: space-between;
+	padding: var(--spacing-sm) 0;
+	border-bottom: 1px solid var(--color-background-light-gray);
+}
+
+.allowance__label {
+	font-size: var(--font-size-sm);
+	color: var(--color-text-secondary);
+}
+
+.allowance__value {
+	font-size: var(--font-size-base);
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-text-dark);
+}

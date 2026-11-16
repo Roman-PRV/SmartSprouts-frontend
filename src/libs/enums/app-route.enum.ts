@@ -8,6 +8,7 @@ const AppRoute = {
 	GAMES: "/games",
 	LEVEL_CONTENT: "/games/:id/levels/:levelId",
 	LOGIN: "/login",
+	PLAN: "/plan",
 	PRIVACY: "/privacy",
 	PROFILE: "/profile",
 	REGISTER: "/register",
