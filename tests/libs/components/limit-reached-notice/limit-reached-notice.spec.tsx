@@ -11,12 +11,19 @@ import { type LevelLimitDetails } from "~/modules/entitlement/entitlement";
 const RESETS_AT = "2026-09-29T00:00:00Z";
 const BACK_TO = "/games/game-1";
 
-const renderNotice = (limitKind: LevelLimitDetails["limit_kind"]): void => {
+const renderNotice = (
+	limitKind: LevelLimitDetails["limit_kind"],
+	purchasingEnabled = false
+): void => {
 	render(
 		<MemoryRouter>
 			<LimitReachedNotice
 				backTo={BACK_TO}
-				details={{ limit_kind: limitKind, purchasing_enabled: true, resets_at: RESETS_AT }}
+				details={{
+					limit_kind: limitKind,
+					purchasing_enabled: purchasingEnabled,
+					resets_at: RESETS_AT,
+				}}
 			/>
 		</MemoryRouter>
 	);
@@ -88,11 +95,31 @@ describe("LimitReachedNotice", () => {
 	});
 
 	// Some screen readers announce a live region from a copy of it, and the copy
-	// cannot be followed — so the one way out must not live inside that region.
-	it("keeps the way out outside the announced region", () => {
+	// cannot be followed — so no way out may live inside that region. Both states
+	// are checked: they render different trees, so one says nothing about the other.
+	it.each([false, true])(
+		"keeps every way out outside the announced region (purchases open: %s)",
+		(purchasingEnabled) => {
+			renderNotice("started", purchasingEnabled);
+
+			expect(within(screen.getByRole("status")).queryByRole("link")).not.toBeInTheDocument();
+		}
+	);
+
+	// The flag is the server's answer to whether anything can be bought today.
+	// An offer the player cannot accept is worse than no offer at all, so the
+	// closed state says nothing about tiers.
+	it("advertises nothing while purchases are closed", () => {
 		renderNotice("started");
 
-		expect(within(screen.getByRole("status")).queryByRole("link")).not.toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: /see plans/i })).not.toBeInTheDocument();
+		expect(screen.getByRole("link", { name: /back to levels/i })).toBeInTheDocument();
+	});
+
+	it("offers the plans once the server says purchases are open", () => {
+		renderNotice("started", true);
+
+		expect(screen.getByRole("link", { name: /see plans/i })).toHaveAttribute("href", "/plan");
 	});
 
 	// Not an alert: a spent allowance is the product working as designed, and it

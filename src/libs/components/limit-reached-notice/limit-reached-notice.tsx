@@ -1,4 +1,5 @@
 import { ButtonLink } from "~/libs/components/components";
+import { AppRoute } from "~/libs/enums/enums";
 import { formatLocalDateTime } from "~/libs/helpers/helpers";
 import { useTranslation } from "~/libs/hooks/hooks";
 import { Language } from "~/libs/modules/localization/localization";
@@ -26,6 +27,11 @@ type Properties = {
  * link the only exit from a refused submission is the browser's back button.
  * That link stays outside the announced region, which some screen readers
  * copy into a buffer where the copy can no longer be followed.
+ *
+ * The way to lift the limit appears only while the server says purchases are
+ * open. With them closed the notice explains the limit and stops there: an
+ * offer the player cannot accept is worse than no offer at all. The flag is
+ * the server's, so the two states need no release of their own.
  */
 const LimitReachedNotice: React.FC<Properties> = ({ backTo, details }) => {
 	const { i18n, t } = useTranslation();
@@ -50,9 +56,15 @@ const LimitReachedNotice: React.FC<Properties> = ({ backTo, details }) => {
 				</p>
 			</div>
 
-			<ButtonLink className={styles["notice__action"]} to={backTo} variant="secondary">
-				{t("games.actions.back")}
-			</ButtonLink>
+			<div className={styles["notice__actions"]}>
+				{details.purchasing_enabled && (
+					<ButtonLink to={AppRoute.PLAN}>{t("billing.limitReached.seePlans")}</ButtonLink>
+				)}
+
+				<ButtonLink to={backTo} variant="secondary">
+					{t("games.actions.back")}
+				</ButtonLink>
+			</div>
 		</div>
 	);
 };

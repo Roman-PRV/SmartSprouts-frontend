@@ -38,6 +38,10 @@
 	color: var(--color-text-secondary);
 }
 
-.notice__action {
+.notice__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-xs);
+	justify-content: center;
 	margin-top: var(--spacing-sm);
 }
