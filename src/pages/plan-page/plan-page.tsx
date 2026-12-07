@@ -2,11 +2,14 @@ import { FallbackMessage, Loader } from "~/libs/components/components";
 import { formatLocalDateTime } from "~/libs/helpers/helpers";
 import { useAppDispatch, useEffect, useTranslation } from "~/libs/hooks/hooks";
 import { Language } from "~/libs/modules/localization/localization";
-import { getEntitlement, useEntitlement } from "~/modules/entitlement/entitlement";
+import {
+	AllowanceList,
+	getAllowanceRows,
+	getEntitlement,
+	TIER_LABEL_KEYS,
+	useEntitlement,
+} from "~/modules/entitlement/entitlement";
 
-import { AllowanceRow } from "./components/components";
-import { TIER_LABEL_KEYS } from "./libs/constants/constants";
-import { getAllowanceRows } from "./libs/helpers/helpers";
 import styles from "./styles.module.css";
 
 const PlanPage: React.FC = () => {
@@ -44,9 +47,7 @@ const PlanPage: React.FC = () => {
 			<div className={styles["card"]}>
 				<p className={styles["card__tier"]}>{t(TIER_LABEL_KEYS[data.tier])}</p>
 
-				{allowanceRows.map((row) => (
-					<AllowanceRow key={row.label} label={row.label} value={row.value} />
-				))}
+				<AllowanceList rows={allowanceRows} />
 
 				{hasAnyLimit && (
 					<p className={styles["card__resets"]}>

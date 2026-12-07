@@ -5,6 +5,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
+import type * as entitlementModule from "~/modules/entitlement/entitlement";
+
 import { TierKey } from "~/modules/entitlement/libs/enums/enums";
 import { type EntitlementResponseDto } from "~/modules/entitlement/libs/types/types";
 
@@ -18,13 +20,20 @@ vi.mock("~/libs/hooks/use-app-dispatch/use-app-dispatch.hook", () => ({
 	useAppDispatch: (): typeof mockDispatch => mockDispatch,
 }));
 
-vi.mock("~/modules/entitlement/entitlement", () => ({
-	getEntitlement: mockGetEntitlement,
-	// Spelled out rather than re-exported: the label map reads it from this very
-	// module, so a drift from the real enum shows up as a missing label below.
-	TierKey: { FREE: "free", PLUS: "plus", PREMIUM: "premium", UNLIMITED: "unlimited" },
-	useEntitlement: mockUseEntitlement,
-}));
+// Stubbed: what the store answers, and the dispatch the page makes. Everything
+// else is the real thing — the label map, the wording of the counters and the
+// row component moved into this module, so replacing the whole barrel would
+// swap them for stand-ins and leave the tests below checking fixtures written
+// in this file rather than what a player reads.
+vi.mock("~/modules/entitlement/entitlement", async (importOriginal) => {
+	const actual = await importOriginal<typeof entitlementModule>();
+
+	return {
+		...actual,
+		getEntitlement: mockGetEntitlement,
+		useEntitlement: mockUseEntitlement,
+	};
+});
 
 import { PlanPage } from "~/pages/plan-page/plan-page";
 

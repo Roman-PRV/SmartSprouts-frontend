@@ -1,6 +1,6 @@
 import { type TFunction } from "i18next";
 
-import { type EntitlementLimits } from "~/modules/entitlement/entitlement";
+import { type EntitlementLimits } from "../../types/types";
 
 type GetAllowanceRows = (arguments_: {
 	limits: EntitlementLimits;

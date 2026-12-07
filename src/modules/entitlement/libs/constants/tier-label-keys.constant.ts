@@ -1,5 +1,6 @@
 import { type ValueOf } from "~/libs/types/types";
-import { TierKey } from "~/modules/entitlement/entitlement";
+
+import { TierKey } from "../enums/enums";
 
 /**
  * Exhaustive on purpose. Building the key from `data.tier` instead would hide a
