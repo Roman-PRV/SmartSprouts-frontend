@@ -13,9 +13,11 @@ type UseEntitlementReturn = {
 };
 
 /**
- * Reads entitlement state from the store. It does not fetch: the request is
- * dispatched once from the app shell, so mounting the indicator in two places
- * at once cannot turn into two requests.
+ * Reads entitlement state from the store and never fetches, which is what keeps
+ * a passive reader — a badge in a header, a card that must not cost a request —
+ * free. A screen that prints the counters wants `useEntitlementFetch` instead:
+ * what the shell fetched at sign-in is already stale by the time such a screen
+ * is opened.
  *
  * A failed refresh is not an error while the last snapshot is still there — a
  * slightly stale allowance reads better than an empty one. That is why `data`

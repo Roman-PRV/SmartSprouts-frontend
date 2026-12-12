@@ -46,8 +46,8 @@ const setup = (
 ): void => {
 	const mockProfileApi = { getProfile: vi.fn(() => Promise.resolve(PROFILE)) };
 
-	// The page asks for a fresh copy on mount, so a request that answered anyway
-	// would refill a store seeded empty and the absent case could not be tested.
+	// The page asks for a fresh copy on mount, so this answer is the only
+	// entitlement it ever sees — `null` stands for a server that refuses.
 	mockGetEntitlement.mockImplementation(() =>
 		entitlement === null
 			? Promise.reject(new Error("entitlement unavailable"))
@@ -78,11 +78,6 @@ const setup = (
 					is_admin: false,
 					name: PROFILE.name,
 				},
-			},
-			entitlement: {
-				dataStatus: entitlement === null ? DataStatus.IDLE : DataStatus.FULFILLED,
-				entitlement,
-				error: null,
 			},
 		},
 		reducer: { auth: authReducer, entitlement: entitlementReducer, profile: profileReducer },
