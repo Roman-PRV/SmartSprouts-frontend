@@ -8,10 +8,10 @@ import { type EntitlementResponseDto } from "../libs/types/types";
 /**
  * Fetches the account's tier state and both remaining allowances.
  *
- * Dispatched once from the app shell as soon as the session is known — the hook
- * that reads this only selects, so two mounted readers stay one request. Nothing
- * gates the interface on the result: `remaining` is advisory, and the server is
- * the authority on every refusal.
+ * Dispatched by the app shell once the session is known, and again by every
+ * screen that prints the counters, through `useEntitlementFetch`. Nothing gates
+ * the interface on the result: `remaining` is advisory, and the server is the
+ * authority on every refusal.
  */
 const getEntitlement = createAsyncThunk<EntitlementResponseDto, undefined, AsyncThunkConfig>(
 	"entitlement/getEntitlement",

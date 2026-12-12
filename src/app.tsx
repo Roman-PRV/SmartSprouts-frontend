@@ -26,10 +26,11 @@ const App: React.FC = () => {
 	}, [dispatch, user]);
 
 	// The first entitlement of the session. Screens that print the counters ask
-	// again for themselves through `useEntitlementFetch`, so this one only has to
-	// be there before the first of them mounts. The IDLE guard keeps it to a
-	// single request and covers the store reset on logout: signing in as someone
-	// else starts from IDLE again.
+	// again through `useEntitlementFetch`; when one of them is the page opened
+	// first, its effect runs before this one and the two requests overlap —
+	// harmless, both answer the same. The IDLE guard keeps this effect to one
+	// request of its own and covers the store reset on logout: signing in as
+	// someone else starts from IDLE again.
 	useEffect(() => {
 		if (!user || entitlementStatus !== DataStatus.IDLE) {
 			return;
