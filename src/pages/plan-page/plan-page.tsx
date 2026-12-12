@@ -1,28 +1,19 @@
 import { FallbackMessage, Loader } from "~/libs/components/components";
 import { formatLocalDateTime } from "~/libs/helpers/helpers";
-import { useAppDispatch, useEffect, useTranslation } from "~/libs/hooks/hooks";
+import { useTranslation } from "~/libs/hooks/hooks";
 import { Language } from "~/libs/modules/localization/localization";
 import {
 	AllowanceList,
 	getAllowanceRows,
-	getEntitlement,
 	TIER_LABEL_KEYS,
-	useEntitlement,
+	useEntitlementFetch,
 } from "~/modules/entitlement/entitlement";
 
 import styles from "./styles.module.css";
 
 const PlanPage: React.FC = () => {
 	const { i18n, t } = useTranslation();
-	const dispatch = useAppDispatch();
-	const { data, isError, isLoading } = useEntitlement();
-
-	// The shell fetches once at start-up and `useEntitlement` only reads, so a
-	// page built on counters has to ask for its own copy or it shows the numbers
-	// as they stood when the session began.
-	useEffect(() => {
-		void dispatch(getEntitlement());
-	}, [dispatch]);
+	const { data, isError, isLoading } = useEntitlementFetch();
 
 	// The slice keeps the last snapshot through a refresh on purpose, so the
 	// full-page loader belongs to the first load alone — once there are numbers

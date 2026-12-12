@@ -23,6 +23,10 @@ const billing = {
 		},
 		title: "Your plan",
 	},
+	profile: {
+		seePlan: "See your plan",
+		title: "Today's allowance",
+	},
 };
 
 export { billing };

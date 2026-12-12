@@ -12,7 +12,7 @@ const entitlementApi = new EntitlementApi({
 
 export { entitlementApi };
 export { AllowanceList } from "./components/components";
-export { useEntitlement } from "./hooks/hooks";
+export { useEntitlement, useEntitlementFetch } from "./hooks/hooks";
 export { TIER_LABEL_KEYS } from "./libs/constants/constants";
 export { LimitKind, TierKey } from "./libs/enums/enums";
 export { getAllowanceRows, submitWithReopen, toLevelLimitDetails } from "./libs/helpers/helpers";

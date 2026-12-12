@@ -23,6 +23,10 @@ const billing = {
 		},
 		title: "Tu plan",
 	},
+	profile: {
+		seePlan: "Ver tu plan",
+		title: "Límite de hoy",
+	},
 };
 
 export { billing };

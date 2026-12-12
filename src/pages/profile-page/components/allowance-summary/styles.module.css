@@ -1,0 +1,35 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-sm);
+	width: 100%;
+	max-width: 480px;
+	padding: var(--spacing-md);
+	margin: var(--spacing-md) auto 0;
+	background: var(--color-background-4);
+	border: 1px solid var(--color-background-light-gray);
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-sm);
+}
+
+.card__header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-xs);
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.card__title {
+	margin: 0;
+	font-size: var(--font-size-base);
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-text-dark);
+}
+
+.card__tier {
+	margin: 0;
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-background-accent);
+}

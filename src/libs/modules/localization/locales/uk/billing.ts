@@ -23,6 +23,10 @@ const billing = {
 		},
 		title: "Ваш тариф",
 	},
+	profile: {
+		seePlan: "Переглянути тариф",
+		title: "Ліміт на сьогодні",
+	},
 };
 
 export { billing };

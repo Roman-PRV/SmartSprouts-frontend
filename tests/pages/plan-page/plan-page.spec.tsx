@@ -10,29 +10,18 @@ import type * as entitlementModule from "~/modules/entitlement/entitlement";
 import { TierKey } from "~/modules/entitlement/libs/enums/enums";
 import { type EntitlementResponseDto } from "~/modules/entitlement/libs/types/types";
 
-const { mockDispatch, mockGetEntitlement, mockUseEntitlement } = vi.hoisted(() => ({
-	mockDispatch: vi.fn(),
-	mockGetEntitlement: vi.fn().mockReturnValue({ type: "entitlement/get" }),
-	mockUseEntitlement: vi.fn(),
-}));
+const { mockUseEntitlementFetch } = vi.hoisted(() => ({ mockUseEntitlementFetch: vi.fn() }));
 
-vi.mock("~/libs/hooks/use-app-dispatch/use-app-dispatch.hook", () => ({
-	useAppDispatch: (): typeof mockDispatch => mockDispatch,
-}));
-
-// Stubbed: what the store answers, and the dispatch the page makes. Everything
-// else is the real thing — the label map, the wording of the counters and the
-// row component moved into this module, so replacing the whole barrel would
-// swap them for stand-ins and leave the tests below checking fixtures written
-// in this file rather than what a player reads.
+// Stubbed: only the hook that answers with the account's state. Everything else
+// is the real thing — the label map, the wording of the counters and the row
+// component live in this module too, so replacing the whole barrel would swap
+// them for stand-ins and leave the tests below checking fixtures written in this
+// file rather than what a player reads. That the hook asks the server at all is
+// its own spec's business, not this page's.
 vi.mock("~/modules/entitlement/entitlement", async (importOriginal) => {
 	const actual = await importOriginal<typeof entitlementModule>();
 
-	return {
-		...actual,
-		getEntitlement: mockGetEntitlement,
-		useEntitlement: mockUseEntitlement,
-	};
+	return { ...actual, useEntitlementFetch: mockUseEntitlementFetch };
 });
 
 import { PlanPage } from "~/pages/plan-page/plan-page";
@@ -57,7 +46,7 @@ const makeEntitlement = (
 const setEntitlement = (
 	state: Partial<{ data: EntitlementResponseDto | null; isError: boolean; isLoading: boolean }>
 ): void => {
-	mockUseEntitlement.mockReturnValue({
+	mockUseEntitlementFetch.mockReturnValue({
 		data: null,
 		error: null,
 		isError: false,
@@ -128,15 +117,6 @@ describe("PlanPage", () => {
 		render(<PlanPage />);
 
 		expect(screen.getByText((text) => text.includes(expected))).toBeInTheDocument();
-	});
-
-	// The shell fetches once at start-up and the hook only reads, so without this
-	// the page would show the counters as they stood when the session began.
-	it("asks for a fresh entitlement of its own", () => {
-		render(<PlanPage />);
-
-		expect(mockGetEntitlement).toHaveBeenCalledOnce();
-		expect(mockDispatch).toHaveBeenCalledWith({ type: "entitlement/get" });
 	});
 
 	// The label map guarantees a key exists for every tier, but not that the key
