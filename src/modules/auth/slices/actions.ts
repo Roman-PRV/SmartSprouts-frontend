@@ -20,6 +20,13 @@ import {
 const sessionExpired = createAction("auth/sessionExpired");
 
 /**
+ * Dispatched when a request is refused with CONSENT_REQUIRED — a version of the
+ * documents was published while the account was signed in. Raises the consent
+ * gate without a sign-in round trip.
+ */
+const consentRequired = createAction("auth/consentRequired");
+
+/**
  * Records acceptance of the current legal-document versions.
  *
  * Lives in the auth module (it repairs the consent state the auth slice
@@ -177,6 +184,7 @@ const loginWithGoogle = createAsyncThunk<AuthenticatedUserResponseDto, string, A
 
 export {
 	acceptConsents,
+	consentRequired,
 	declineConsents,
 	fetchGoogleRedirectUrl,
 	getAuthenticatedUser,

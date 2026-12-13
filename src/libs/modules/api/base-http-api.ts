@@ -5,6 +5,7 @@ import { type ServerErrorResponse, type ValueOf } from "~/libs/types/types";
 
 import { type HTTP, HTTPCode, HTTPError, HTTPHeader } from "../http/http";
 import { getCurrentLocale } from "../localization/helpers/get-current-locale.helper";
+import { notifyConsentRequired } from "./consent-required-handler";
 import { type HTTPApi, type HTTPApiOptions, type HTTPApiResponse } from "./libs/types/types";
 import { notifyUnauthorized } from "./unauthorized-handler";
 
@@ -191,10 +192,18 @@ class BaseHTTPApi implements HTTPApi {
 			parsedException = {};
 		}
 
+		const errorType = toServerErrorType(parsedException.error_type);
+
+		// Documents published mid-session: the gate has to come up now rather than
+		// at the next sign-in. The caller still receives its refusal below.
+		if (errorType === ServerErrorType.CONSENT_REQUIRED) {
+			notifyConsentRequired();
+		}
+
 		throw new HTTPError({
 			details: parsedException.details,
 			errors: parsedException.errors,
-			errorType: toServerErrorType(parsedException.error_type),
+			errorType,
 			message: parsedException.message ?? response.statusText,
 			sessionExpired,
 			status: response.status as ValueOf<typeof HTTPCode>,

@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentType, ServerErrorType } from "~/libs/enums/enums";
 import { BaseHTTPApi, type RequestOptions } from "~/libs/modules/api/base-http-api";
 import {
+	resetConsentRequiredHandler,
+	setConsentRequiredHandler,
+} from "~/libs/modules/api/consent-required-handler";
+import {
 	resetUnauthorizedHandler,
 	setUnauthorizedHandler,
 } from "~/libs/modules/api/unauthorized-handler";
@@ -335,5 +339,50 @@ describe("BaseHTTPApi 401 handling", () => {
 		).rejects.toMatchObject({ sessionExpired: false });
 
 		expect(onUnauthorized).not.toHaveBeenCalled();
+	});
+});
+
+describe("BaseHTTPApi consent refusal", () => {
+	let api: TestApi;
+
+	beforeEach(() => {
+		api = createApi();
+		vi.clearAllMocks();
+	});
+
+	afterEach(() => {
+		resetConsentRequiredHandler();
+	});
+
+	it("raises the consent gate and still hands the refusal to the caller", async () => {
+		const onConsentRequired = vi.fn();
+		setConsentRequiredHandler(onConsentRequired);
+		mockHttp.load.mockResolvedValueOnce({
+			json: () => Promise.resolve({ error_type: "CONSENT_REQUIRED", message: "Accept the terms" }),
+			ok: false,
+			status: HTTPCode.FORBIDDEN,
+		});
+
+		await expect(api.load("path", { hasAuth: true, method: HTTPMethod.GET })).rejects.toMatchObject({
+			errorType: ServerErrorType.CONSENT_REQUIRED,
+		});
+
+		expect(onConsentRequired).toHaveBeenCalledOnce();
+	});
+
+	// The same status carries the daily limit; that refusal has its own notice and
+	// must not throw the player out to the gate.
+	it("leaves the gate alone for any other refusal", async () => {
+		const onConsentRequired = vi.fn();
+		setConsentRequiredHandler(onConsentRequired);
+		mockHttp.load.mockResolvedValueOnce({
+			json: () => Promise.resolve({ error_type: "LEVEL_LIMIT_REACHED", message: "Limit reached" }),
+			ok: false,
+			status: HTTPCode.FORBIDDEN,
+		});
+
+		await expect(api.load("path", { hasAuth: true, method: HTTPMethod.GET })).rejects.toThrow();
+
+		expect(onConsentRequired).not.toHaveBeenCalled();
 	});
 });
