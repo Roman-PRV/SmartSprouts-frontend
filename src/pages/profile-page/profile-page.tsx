@@ -5,11 +5,11 @@ import {
 	TIER_LABEL_KEYS,
 	useEntitlementFetch,
 } from "~/modules/entitlement/entitlement";
+import { DeleteAccountSection } from "~/modules/profile/components/components";
 
 import {
 	AllowanceSummary,
 	ChangePasswordForm,
-	DeleteAccountSection,
 	UserAnalytics,
 	UserProfileCard,
 } from "./components/components";

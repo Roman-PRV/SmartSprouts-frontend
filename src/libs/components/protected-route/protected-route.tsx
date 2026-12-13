@@ -3,6 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { AppRoute } from "~/libs/enums/enums";
 import { useAppSelector } from "~/libs/hooks/hooks";
 import { ConsentGate } from "~/modules/auth/auth";
+import { DeleteAccountSection } from "~/modules/profile/components/components";
 
 const ProtectedRoute: React.FC = () => {
 	const isAuthenticated = useAppSelector(({ auth }) => auth.isAuthenticated);
@@ -13,7 +14,7 @@ const ProtectedRoute: React.FC = () => {
 	}
 
 	if (!consentCurrent) {
-		return <ConsentGate />;
+		return <ConsentGate accountDeletion={<DeleteAccountSection />} />;
 	}
 
 	return <Outlet />;

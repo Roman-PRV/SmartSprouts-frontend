@@ -3,12 +3,10 @@ import { toast } from "sonner";
 
 import { Button, Input } from "~/libs/components/components";
 import { useForm, useFormSubmit, useTranslation } from "~/libs/hooks/hooks";
-import {
-	deleteAccountWithPassword,
-	type DeleteAccountWithPasswordRequestDto,
-	deleteAccountWithPasswordValidationSchema,
-} from "~/modules/profile/profile";
 
+import { type DeleteAccountWithPasswordRequestDto } from "../../libs/types/types";
+import { deleteAccountWithPasswordValidationSchema } from "../../libs/validation-schemas/validation-schemas";
+import { deleteAccountWithPassword } from "../../slices/actions";
 import styles from "./styles.module.css";
 
 type Properties = {

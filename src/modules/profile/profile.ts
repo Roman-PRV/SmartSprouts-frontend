@@ -10,24 +10,16 @@ const profileApi = new ProfileApi({
 	storage,
 });
 
+// No components here: `useProfileFetch` loads this barrel from `~/libs/hooks/hooks`,
+// which nearly every module imports, and a component would pull the shared
+// component barrel into their import cycles. Import them from
+// `./components/components` instead.
 export { profileApi };
 export {
 	type ConsentStateResponseDto,
-	type DeleteAccountWithCodeRequestDto,
-	type DeleteAccountWithPasswordRequestDto,
 	type UpdatePasswordRequestDto,
 	type UserProfileDto,
 } from "./libs/types/types";
-export {
-	deleteAccountWithCodeValidationSchema,
-	deleteAccountWithPasswordValidationSchema,
-	updatePasswordValidationSchema,
-} from "./libs/validation-schemas/validation-schemas";
-export {
-	deleteAccountWithCode,
-	deleteAccountWithPassword,
-	fetchProfile,
-	requestDeletionCode,
-	updatePassword,
-} from "./slices/actions";
+export { updatePasswordValidationSchema } from "./libs/validation-schemas/validation-schemas";
+export { fetchProfile, updatePassword } from "./slices/actions";
 export { reducer } from "./slices/profile.slice";
