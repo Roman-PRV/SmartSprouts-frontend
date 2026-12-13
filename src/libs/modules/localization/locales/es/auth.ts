@@ -5,9 +5,19 @@ const auth = {
 	},
 	consentGate: {
 		button: "Continuar",
+		decline: "Rechazar",
+		declineError: "No se pudo guardar tu respuesta. Por favor, inténtalo de nuevo.",
 		description:
 			"Necesitamos tu confirmación antes de continuar: según nuestros registros, aún no has aceptado la versión vigente de nuestros documentos legales.",
 		error: "No se pudo guardar tu confirmación. Por favor, inténtalo de nuevo.",
+		restricted: {
+			description:
+				"Rechazaste los Términos de Servicio y la Política de Privacidad vigentes, por lo que no se pueden jugar niveles. Tu cuenta y tu progreso se conservan: acéptalos abajo cuando quieras y podrás volver a jugar.",
+			export:
+				"Para obtener una copia de tus datos, contáctanos como se describe en la Política de Privacidad. También puedes eliminar tu cuenta a continuación.",
+			signedInAs: "Sesión iniciada como {{name}} ({{email}})",
+			title: "El Juego Está en Pausa",
+		},
 		title: "Un Paso Más",
 	},
 	googleCallback: {

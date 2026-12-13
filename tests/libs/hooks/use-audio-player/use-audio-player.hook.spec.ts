@@ -37,7 +37,7 @@ vi.mock("~/libs/modules/audio-player/audio-player", () => ({
 const SOURCE_URL = "https://example.com/audio.mp3";
 const OTHER_URL = "https://example.com/other.mp3";
 
-let capturedListener: SubscribeCallback | null = null;
+let capturedListener: null | SubscribeCallback = null;
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
@@ -50,6 +50,7 @@ describe("useAudioPlayer", () => {
 			capturedListener = listener;
 			// Simulate initial state call (nothing is playing)
 			listener(null, false);
+
 			return unsubscribeMock;
 		});
 	});

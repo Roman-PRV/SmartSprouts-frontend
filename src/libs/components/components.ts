@@ -16,6 +16,7 @@ export { LanguageSwitcher } from "./language-switcher/language-switcher";
 export { LanguageSwitcherVariant } from "./language-switcher/language-switcher-variant.enum";
 export { LegalDocument } from "./legal-document/legal-document";
 export { LevelPreviewCard } from "./level-preview-card/level-preview-card";
+export { LimitReachedNotice } from "./limit-reached-notice/limit-reached-notice";
 export { Loader } from "./loader/loader";
 export { LocalizedInputGroup } from "./localized-input-group/localized-input-group";
 export { Logo } from "./logo/logo";

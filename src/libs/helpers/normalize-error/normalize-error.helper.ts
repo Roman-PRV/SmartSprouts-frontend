@@ -2,6 +2,8 @@ import { EMPTY_ARRAY_LENGTH } from "~/libs/constants/constants";
 import { HTTPError } from "~/libs/modules/http/http";
 import { type ThunkErrorPayload } from "~/libs/types/types";
 
+import { toServerErrorType } from "../to-server-error-type/to-server-error-type.helper";
+
 const isErrorRecord = (value: unknown): value is Record<string, string[]> => {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		return false;
@@ -16,12 +18,21 @@ const isErrorRecord = (value: unknown): value is Record<string, string[]> => {
 	);
 };
 
+const isDetailsRecord = (value: unknown): value is Record<string, unknown> => {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+};
+
 const normalizeError = (error: unknown): ThunkErrorPayload => {
 	if (error instanceof HTTPError) {
 		const payload: ThunkErrorPayload = {
+			errorType: error.errorType,
 			message: error.message,
 			status: error.status,
 		};
+
+		if (isDetailsRecord(error.details)) {
+			payload.details = error.details;
+		}
 
 		if (isErrorRecord(error.errors)) {
 			payload.errors = error.errors;
@@ -51,6 +62,14 @@ const normalizeError = (error: unknown): ThunkErrorPayload => {
 	const payload: ThunkErrorPayload = {
 		message: r["message"],
 	};
+
+	if (r["errorType"] !== undefined) {
+		payload.errorType = toServerErrorType(r["errorType"]);
+	}
+
+	if (isDetailsRecord(r["details"])) {
+		payload.details = r["details"];
+	}
 
 	if (typeof r["status"] === "number") {
 		payload.status = r["status"];

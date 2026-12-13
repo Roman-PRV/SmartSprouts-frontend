@@ -164,6 +164,22 @@ describe("ProtectedRoute", () => {
 			expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
 		});
 
+		// The profile route sits behind this same gate, so the gate is the only
+		// place a declining account can still delete itself (FR-012a).
+		it("lets a declined account reach account deletion from the gate", () => {
+			renderWithProvider(<ProtectedRoute />, {
+				consentCurrent: false,
+				consentDeclined: true,
+				isAuthenticated: true,
+				user: GATE_USER,
+			});
+
+			expect(
+				screen.getByRole("heading", { name: i18n.t("profile.deleteAccount.title") })
+			).toBeInTheDocument();
+			expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
+		});
+
 		it("unblocks the content after the consent is accepted", async () => {
 			const { acceptConsents } = renderConsentGateFlow();
 			const interaction = userEvent.setup();

@@ -28,6 +28,7 @@ const common = {
 		games: "Ігри",
 		home: "Головна",
 		logout: "Вийти",
+		plan: "Тариф",
 		profile: "Профіль",
 		toggleMenu: "Перемкнути меню",
 	},

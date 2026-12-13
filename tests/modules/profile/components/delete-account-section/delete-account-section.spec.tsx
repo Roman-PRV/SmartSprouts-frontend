@@ -12,7 +12,7 @@ import { VALIDATION_MESSAGES } from "~/libs/constants/constants";
 import { DataStatus } from "~/libs/enums/enums";
 import { i18n } from "~/libs/modules/localization/localization";
 import { reducer as authReducer } from "~/modules/auth/slices/auth.slice";
-import { DeleteAccountSection } from "~/pages/profile-page/components/components";
+import { DeleteAccountSection } from "~/modules/profile/components/components";
 
 const VALID_PASSWORD = "password123";
 const VALID_CODE = "483920";

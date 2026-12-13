@@ -10,35 +10,46 @@ import {
 	InteractionMode,
 	type SubmitAttemptResponseDto,
 } from "~/games/find-the-wrong/find-the-wrong";
-import { DataStatus } from "~/libs/enums/enums";
+import { DataStatus, ServerErrorType } from "~/libs/enums/enums";
 import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type ThunkErrorPayload } from "~/libs/types/types";
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
 
-const { mockClearCurrentLevel, mockDispatch, mockGetLevelById, mockSubmitAttempt, mockUseLanguageSync } =
-	vi.hoisted(() => {
-		const mockGetLevelById = vi.fn().mockReturnValue({ type: "find-the-wrong-game/get-level-by-id" });
-		const mockSubmitAttempt = vi.fn().mockReturnValue({ type: "find-the-wrong-game/submit-attempt" });
-		const mockClearCurrentLevel = vi
-			.fn()
-			.mockReturnValue({ type: "find-the-wrong-game/clearCurrentLevel" });
-		const mockDispatch = vi.fn();
-		const mockUseLanguageSync = vi.fn<(callback: () => void) => void>();
+const {
+	mockClearCurrentLevel,
+	mockDispatch,
+	mockGetLevelById,
+	mockRecordLevelOpen,
+	mockSubmitAttempt,
+	mockUseLanguageSync,
+} = vi.hoisted(() => {
+	const mockGetLevelById = vi.fn().mockReturnValue({ type: "find-the-wrong-game/get-level-by-id" });
+	const mockRecordLevelOpen = vi
+		.fn()
+		.mockReturnValue({ type: "find-the-wrong-game/record-level-open" });
+	const mockSubmitAttempt = vi.fn().mockReturnValue({ type: "find-the-wrong-game/submit-attempt" });
+	const mockClearCurrentLevel = vi
+		.fn()
+		.mockReturnValue({ type: "find-the-wrong-game/clearCurrentLevel" });
+	const mockDispatch = vi.fn();
+	const mockUseLanguageSync = vi.fn<(callback: () => void) => void>();
 
-		return {
-			mockClearCurrentLevel,
-			mockDispatch,
-			mockGetLevelById,
-			mockSubmitAttempt,
-			mockUseLanguageSync,
-		};
-	});
+	return {
+		mockClearCurrentLevel,
+		mockDispatch,
+		mockGetLevelById,
+		mockRecordLevelOpen,
+		mockSubmitAttempt,
+		mockUseLanguageSync,
+	};
+});
 
 vi.mock("~/games/find-the-wrong/api/find-the-wrong-game", () => ({
 	actions: {
 		clearCurrentLevel: mockClearCurrentLevel,
 		getLevelById: mockGetLevelById,
+		recordLevelOpen: mockRecordLevelOpen,
 		submitAttempt: mockSubmitAttempt,
 	},
 }));
@@ -305,6 +316,80 @@ describe("useFindTheWrongGame", () => {
 			});
 
 			expect(mockSubmitAttempt).toHaveBeenCalledOnce();
+		});
+
+		// The child has just finished working, so the refusal must not land as a
+		// failed submission — that reads as a wrong answer.
+		it("reports a submission refused by the limit as details, not as an error", async () => {
+			setMockState(makeSliceState({ currentLevel: MOCK_LEVEL }));
+			mockDispatch.mockReturnValue({
+				unwrap: vi.fn().mockRejectedValue({
+					details: {
+						limit_kind: "completed",
+						purchasing_enabled: true,
+						resets_at: "2026-09-30T00:00:00Z",
+					},
+					errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+					message: "Limit reached",
+					status: 403,
+				}),
+			});
+
+			const { result } = renderGameHook();
+
+			act(() => {
+				result.current.addStroke(STROKE_AROUND_ITEM);
+			});
+
+			await act(async () => {
+				await result.current.handleSubmit();
+			});
+
+			expect(result.current.limitDetails).toEqual({
+				limit_kind: "completed",
+				purchasing_enabled: true,
+				resets_at: "2026-09-30T00:00:00Z",
+			});
+			expect(result.current.hasSubmitError).toBe(false);
+			expect(result.current.submitResult).toBeNull();
+		});
+
+		// FR-005c: nothing was counted, so the level is opened again and the same
+		// marks go back out with nothing shown to the child.
+		it("reopens and resends silently when the tab went stale overnight", async () => {
+			setMockState(makeSliceState({ currentLevel: MOCK_LEVEL }));
+			mockDispatch.mockReturnValue({
+				unwrap: vi
+					.fn()
+					.mockRejectedValueOnce({
+						errorType: ServerErrorType.LEVEL_NOT_OPENED_TODAY,
+						message: "Open this level before submitting",
+						status: 403,
+					})
+					.mockResolvedValue(MOCK_RESPONSE),
+			});
+
+			const { result } = renderGameHook();
+
+			act(() => {
+				result.current.addStroke(STROKE_AROUND_ITEM);
+			});
+
+			await act(async () => {
+				await result.current.handleSubmit();
+			});
+
+			expect(mockRecordLevelOpen).toHaveBeenCalledWith({
+				gameId: MOCK_GAME.id,
+				levelId: String(MOCK_LEVEL_ID),
+			});
+			// Only the mount fetch: the recovery must not reach the action that drives
+			// the screen, or the picture goes under a loader in the middle of a submit.
+			expect(mockGetLevelById).toHaveBeenCalledOnce();
+			expect(mockSubmitAttempt).toHaveBeenCalledTimes(2);
+			expect(result.current.submitResult).toEqual(MOCK_RESPONSE);
+			expect(result.current.hasSubmitError).toBe(false);
+			expect(result.current.limitDetails).toBeNull();
 		});
 	});
 

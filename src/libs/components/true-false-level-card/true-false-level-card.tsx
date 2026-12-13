@@ -4,11 +4,12 @@ import {
 	Button,
 	FallbackImage,
 	FallbackMessage,
+	LimitReachedNotice,
 	Link,
 	Loader,
 } from "~/libs/components/components";
-import { DataStatus, GameKey } from "~/libs/enums/enums";
-import { getValidClassNames } from "~/libs/helpers/helpers";
+import { AppRoute, DataStatus, GameKey } from "~/libs/enums/enums";
+import { configureString, getValidClassNames } from "~/libs/helpers/helpers";
 import { useCallback, useMemo, useTranslation, useTrueFalseGame } from "~/libs/hooks/hooks";
 import { type LevelCardProperties } from "~/libs/types/types";
 
@@ -28,9 +29,12 @@ const TrueFalseLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =>
 		hasSubmitError,
 		isSubmitting,
 		level,
+		limitDetails,
 		results,
 		status,
 	} = useTrueFalseGame({ game, levelId });
+
+	const levelsPath = configureString(AppRoute.GAME_CONTENT, { id: game.id });
 
 	const handleSubmitClick = useCallback((): void => {
 		void handleSubmit();
@@ -52,6 +56,12 @@ const TrueFalseLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =>
 
 	if (status === DataStatus.PENDING || status === DataStatus.IDLE) {
 		return <Loader variant="overlay" />;
+	}
+
+	// Checked before the error kinds: a spent allowance arrives as a rejection
+	// like any other, but it is the one the player can act on.
+	if (limitDetails) {
+		return <LimitReachedNotice backTo={levelsPath} details={limitDetails} />;
 	}
 
 	if (status === DataStatus.REJECTED) {
@@ -135,7 +145,7 @@ const TrueFalseLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =>
 						styles["level-card__action"],
 						styles["level-card__back-link"]
 					)}
-					to={`/games/${game.id}`}
+					to={levelsPath}
 				>
 					{t("games.actions.back")}
 				</Link>

@@ -5,9 +5,19 @@ const auth = {
 	},
 	consentGate: {
 		button: "Continue",
+		decline: "Decline",
+		declineError: "Failed to save your answer. Please try again.",
 		description:
 			"We need your confirmation before you can continue: our records show you haven't accepted the current version of our legal documents yet.",
 		error: "Failed to save your confirmation. Please try again.",
+		restricted: {
+			description:
+				"You declined the current Terms of Service and Privacy Policy, so levels can't be played. Your account and progress are kept: accept them below whenever you're ready and play resumes.",
+			export:
+				"To get a copy of your data, contact us as described in the Privacy Policy. You can also delete your account below.",
+			signedInAs: "Signed in as {{name}} ({{email}})",
+			title: "Playing Is Paused",
+		},
 		title: "One More Step",
 	},
 	googleCallback: {

@@ -6,7 +6,12 @@ import { StorageKey } from "~/libs/modules/storage/storage";
 import { type AsyncThunkConfig } from "~/libs/types/async-thunk-config.type";
 import { type ThunkErrorPayload } from "~/libs/types/types";
 import { actions, getAuthenticatedUser, login, loginWithGoogle, logout, register } from "~/modules/auth/auth";
-import { acceptConsents, declineConsents, fetchGoogleRedirectUrl } from "~/modules/auth/slices/actions";
+import {
+	acceptConsents,
+	consentRequired,
+	declineConsents,
+	fetchGoogleRedirectUrl,
+} from "~/modules/auth/slices/actions";
 import { reducer } from "~/modules/auth/slices/auth.slice";
 
 type ThunkDispatch = AsyncThunkConfig["dispatch"];
@@ -262,6 +267,25 @@ describe("auth slice", () => {
 			expect(state.user).toBeNull();
 			expect(state.error).toBeNull();
 		});
+
+		// Documents published mid-session close the gate, not the session: the
+		// player stays signed in and is asked again, and whether they declined
+		// an earlier version is not something this refusal reports.
+		it("raises the consent gate on consentRequired and keeps everything else", () => {
+			const playingState = {
+				consentCurrent: true,
+				consentDeclined: false,
+				dataStatus: DataStatus.FULFILLED,
+				error: null,
+				isAuthenticated: true,
+				user: { email: "test@example.com", has_password: true, id: 1, is_admin: false, name: "Test User" },
+			};
+
+			expect(reducer(playingState, consentRequired())).toEqual({
+				...playingState,
+				consentCurrent: false,
+			});
+		});
 	});
 
 	describe("register thunk", () => {
@@ -343,7 +367,6 @@ describe("auth slice", () => {
 
 		it("rejects with the 401 payload without dropping the token (the API layer handles that)", async () => {
 			const error = new HTTPError({
-				details: [],
 				errorType: ServerErrorType.COMMON,
 				message: "Unauthorized",
 				status: HTTPCode.UNAUTHORIZED,

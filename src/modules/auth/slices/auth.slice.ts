@@ -6,6 +6,7 @@ import { type ThunkErrorPayload, type ValueOf } from "~/libs/types/types";
 import { type User } from "../libs/types/types";
 import {
 	acceptConsents,
+	consentRequired,
 	declineConsents,
 	getAuthenticatedUser,
 	login,
@@ -47,6 +48,13 @@ const { actions, reducer } = createSlice({
 		builder.addCase(declineConsents.fulfilled, (state, action) => {
 			state.consentCurrent = action.payload.consent_current;
 			state.consentDeclined = action.payload.consent_declined;
+		});
+
+		// Only the gate flag moves: a version published mid-session is one this
+		// account has not been asked about, so the refusal says nothing about
+		// whether it declined an earlier one.
+		builder.addCase(consentRequired, (state) => {
+			state.consentCurrent = false;
 		});
 
 		builder.addCase(login.pending, (state) => {

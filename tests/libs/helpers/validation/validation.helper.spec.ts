@@ -6,7 +6,7 @@ import { validateFormData } from "~/libs/helpers/helpers";
 describe("validateFormData", () => {
 	it("should return data and null errors for valid data", () => {
 		const schema = z.object({
-			email: z.string().email(),
+			email: z.email(),
 			name: z.string().min(1),
 		});
 		const data = {
@@ -27,7 +27,7 @@ describe("validateFormData", () => {
 
 	it("should return transformed data for valid data with transformations", () => {
 		const schema = z.object({
-			email: z.string().trim().toLowerCase().pipe(z.string().email()),
+			email: z.string().trim().toLowerCase().pipe(z.email()),
 			name: z.string().trim(),
 		});
 		const data = {
@@ -48,7 +48,7 @@ describe("validateFormData", () => {
 
 	it("should return error record and null data for invalid data", () => {
 		const schema = z.object({
-			email: z.string().email("Invalid email"),
+			email: z.email("Invalid email"),
 			name: z.string().min(1, "Name is required"),
 		});
 		const data = {
@@ -96,16 +96,16 @@ describe("validateFormData", () => {
 	it("should return error record for root-level validation errors", () => {
 		const schema = z
 			.object({
-				password: z.string(),
 				confirmPassword: z.string(),
+				password: z.string(),
 			})
 			.refine((data) => data.password === data.confirmPassword, {
 				message: "Passwords must match",
 				path: [],
 			});
 		const data = {
-			password: "password123",
 			confirmPassword: "password456",
+			password: "password123",
 		};
 
 		const result = validateFormData(data, schema);

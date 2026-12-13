@@ -1,7 +1,13 @@
 import { ErrorKind } from "~/games/arithmetic/arithmetic";
-import { Button, FallbackMessage, Link, Loader } from "~/libs/components/components";
-import { DataStatus } from "~/libs/enums/enums";
-import { getValidClassNames } from "~/libs/helpers/helpers";
+import {
+	Button,
+	FallbackMessage,
+	LimitReachedNotice,
+	Link,
+	Loader,
+} from "~/libs/components/components";
+import { AppRoute, DataStatus } from "~/libs/enums/enums";
+import { configureString, getValidClassNames } from "~/libs/helpers/helpers";
 import { useArithmeticGame, useCallback, useTranslation } from "~/libs/hooks/hooks";
 import { type LevelCardProperties } from "~/libs/types/types";
 
@@ -20,9 +26,12 @@ const ArithmeticLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =
 		hasSubmitError,
 		isSubmitting,
 		level,
+		limitDetails,
 		status,
 		submitResult,
 	} = useArithmeticGame({ game, levelId });
+
+	const levelsPath = configureString(AppRoute.GAME_CONTENT, { id: game.id });
 
 	const handleSubmitClick = useCallback((): void => {
 		void handleSubmit();
@@ -30,6 +39,12 @@ const ArithmeticLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =
 
 	if (status === DataStatus.PENDING || status === DataStatus.IDLE) {
 		return <Loader variant="overlay" />;
+	}
+
+	// Checked before the error kinds: a spent allowance arrives as a rejection
+	// like any other, but it is the one the player can act on.
+	if (limitDetails) {
+		return <LimitReachedNotice backTo={levelsPath} details={limitDetails} />;
 	}
 
 	if (status === DataStatus.REJECTED) {
@@ -85,7 +100,7 @@ const ArithmeticLevelCard: React.FC<LevelCardProperties> = ({ game, levelId }) =
 								styles["level-card__action"],
 								styles["level-card__back-link"]
 							)}
-							to={`/games/${game.id}`}
+							to={levelsPath}
 						>
 							{t("games.actions.back")}
 						</Link>

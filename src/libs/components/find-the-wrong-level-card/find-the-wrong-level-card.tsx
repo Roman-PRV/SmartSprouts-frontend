@@ -9,11 +9,12 @@ import {
 	AudioPlayButton,
 	Button,
 	FallbackMessage,
+	LimitReachedNotice,
 	Link,
 	Loader,
 } from "~/libs/components/components";
-import { DataStatus } from "~/libs/enums/enums";
-import { getValidClassNames } from "~/libs/helpers/helpers";
+import { AppRoute, DataStatus } from "~/libs/enums/enums";
+import { configureString, getValidClassNames } from "~/libs/helpers/helpers";
 import {
 	useCallback,
 	useFindTheWrongGame,
@@ -57,6 +58,7 @@ const FindTheWrongLevelCard: React.FC<LevelCardProperties> = ({ game, levelId })
 		interactionMode,
 		isSubmitting,
 		level,
+		limitDetails,
 		markCount,
 		markers,
 		markLimit,
@@ -66,6 +68,8 @@ const FindTheWrongLevelCard: React.FC<LevelCardProperties> = ({ game, levelId })
 		submitResult,
 		toggleMarker,
 	} = useFindTheWrongGame({ game, levelId });
+
+	const levelsPath = configureString(AppRoute.GAME_CONTENT, { id: game.id });
 
 	const modeGroupName = useId();
 	const [isReviewing, setIsReviewing] = useState<boolean>(false);
@@ -100,6 +104,12 @@ const FindTheWrongLevelCard: React.FC<LevelCardProperties> = ({ game, levelId })
 
 	if (status === DataStatus.PENDING || status === DataStatus.IDLE) {
 		return <Loader variant="overlay" />;
+	}
+
+	// Checked before the error kinds: a spent allowance arrives as a rejection
+	// like any other, but it is the one the player can act on.
+	if (limitDetails) {
+		return <LimitReachedNotice backTo={levelsPath} details={limitDetails} />;
 	}
 
 	if (status === DataStatus.REJECTED) {
@@ -247,7 +257,7 @@ const FindTheWrongLevelCard: React.FC<LevelCardProperties> = ({ game, levelId })
 						styles["level-card__action"],
 						styles["level-card__back-link"]
 					)}
-					to={`/games/${game.id}`}
+					to={levelsPath}
 				>
 					{t("games.actions.back")}
 				</Link>

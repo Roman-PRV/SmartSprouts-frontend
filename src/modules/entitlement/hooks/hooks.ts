@@ -1,2 +1,2 @@
-/** @planned FE-15 renders the allowance indicator on top of this. */
+export { useEntitlementFetch } from "./use-entitlement-fetch/use-entitlement-fetch.hook";
 export { useEntitlement } from "./use-entitlement/use-entitlement.hook";

@@ -25,10 +25,12 @@ const App: React.FC = () => {
 		});
 	}, [dispatch, user]);
 
-	// The only place entitlement is fetched. Readers of it are hooks that
-	// merely select, so mounting the allowance indicator beside the plan page
-	// cannot turn into two requests. The IDLE guard also covers the store
-	// reset on logout: signing in as someone else starts from IDLE again.
+	// The first entitlement of the session. Screens that print the counters ask
+	// again through `useEntitlementFetch`; when one of them is the page opened
+	// first, its effect runs before this one and the two requests overlap —
+	// harmless, both answer the same. The IDLE guard keeps this effect to one
+	// request of its own and covers the store reset on logout: signing in as
+	// someone else starts from IDLE again.
 	useEffect(() => {
 		if (!user || entitlementStatus !== DataStatus.IDLE) {
 			return;

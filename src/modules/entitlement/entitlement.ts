@@ -11,7 +11,11 @@ const entitlementApi = new EntitlementApi({
 });
 
 export { entitlementApi };
-/** @planned FE-15 renders the allowance indicator on top of this. */
-export { useEntitlement } from "./hooks/hooks";
+export { AllowanceList } from "./components/components";
+export { useEntitlement, useEntitlementFetch } from "./hooks/hooks";
+export { TIER_LABEL_KEYS } from "./libs/constants/constants";
+export { LimitKind, TierKey } from "./libs/enums/enums";
+export { getAllowanceRows, submitWithReopen, toLevelLimitDetails } from "./libs/helpers/helpers";
+export { type EntitlementLimits, type LevelLimitDetails } from "./libs/types/types";
 export { getEntitlement } from "./slices/actions";
 export { reducer } from "./slices/entitlement.slice";

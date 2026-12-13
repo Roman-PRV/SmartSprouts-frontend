@@ -11,13 +11,10 @@ import {
 	useState,
 	useTranslation,
 } from "~/libs/hooks/hooks";
-import {
-	deleteAccountWithCode,
-	type DeleteAccountWithCodeRequestDto,
-	deleteAccountWithCodeValidationSchema,
-	requestDeletionCode,
-} from "~/modules/profile/profile";
 
+import { type DeleteAccountWithCodeRequestDto } from "../../libs/types/types";
+import { deleteAccountWithCodeValidationSchema } from "../../libs/validation-schemas/validation-schemas";
+import { deleteAccountWithCode, requestDeletionCode } from "../../slices/actions";
 import styles from "./styles.module.css";
 
 type Properties = {

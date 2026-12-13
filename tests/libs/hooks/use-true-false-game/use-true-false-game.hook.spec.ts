@@ -9,7 +9,7 @@ import {
 	type TrueFalseGameLevelDto,
 	type TrueFalseGameResultDto,
 } from "~/games/true-false-game/libs/types/types";
-import { DataStatus } from "~/libs/enums/enums";
+import { DataStatus, ServerErrorType } from "~/libs/enums/enums";
 import { HTTPCode } from "~/libs/modules/http/http";
 import { type GameDescriptionDto, type ThunkErrorPayload } from "~/libs/types/types";
 
@@ -19,10 +19,12 @@ const {
 	mockClearCurrentLevel,
 	mockDispatch,
 	mockGetLevelById,
+	mockRecordLevelOpen,
 	mockSubmitAttempt,
 	mockUseLanguageSync,
 } = vi.hoisted(() => {
 	const mockGetLevelById = vi.fn().mockReturnValue({ type: "true-false-game/get-level-by-id" });
+	const mockRecordLevelOpen = vi.fn().mockReturnValue({ type: "true-false-game/record-level-open" });
 	const mockSubmitAttempt = vi.fn().mockReturnValue({ type: "true-false-game/submit-attempt" });
 	const mockClearCurrentLevel = vi.fn().mockReturnValue({ type: "true-false-game/clearCurrentLevel" });
 	const mockDispatch = vi.fn();
@@ -32,6 +34,7 @@ const {
 		mockClearCurrentLevel,
 		mockDispatch,
 		mockGetLevelById,
+		mockRecordLevelOpen,
 		mockSubmitAttempt,
 		mockUseLanguageSync,
 	};
@@ -41,6 +44,7 @@ vi.mock("~/games/true-false-game/api/true-false-game", () => ({
 	actions: {
 		clearCurrentLevel: mockClearCurrentLevel,
 		getLevelById: mockGetLevelById,
+		recordLevelOpen: mockRecordLevelOpen,
 		submitAttempt: mockSubmitAttempt,
 	},
 }));
@@ -500,6 +504,72 @@ describe("useTrueFalseGame", () => {
 			});
 
 			expect(mockSubmitAttempt).toHaveBeenCalledOnce();
+		});
+
+		// The child has just finished working, so the refusal must not land as a
+		// failed submission — that reads as a wrong answer.
+		it("reports a submission refused by the limit as details, not as an error", async () => {
+			setMockState(makeSliceState({ currentLevel: MOCK_LEVEL }));
+			mockDispatch.mockReturnValue({
+				unwrap: vi.fn().mockRejectedValue({
+					details: {
+						limit_kind: "completed",
+						purchasing_enabled: true,
+						resets_at: "2026-09-30T00:00:00Z",
+					},
+					errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+					message: "Limit reached",
+					status: 403,
+				}),
+			});
+
+			const { result } = renderGameHook();
+
+			await act(async () => {
+				await result.current.handleSubmit();
+			});
+
+			expect(result.current.limitDetails).toEqual({
+				limit_kind: "completed",
+				purchasing_enabled: true,
+				resets_at: "2026-09-30T00:00:00Z",
+			});
+			expect(result.current.hasSubmitError).toBe(false);
+			expect(result.current.results).toBeNull();
+		});
+
+		// FR-005c: nothing was counted, so the level is opened again and the same
+		// answers go back out with nothing shown to the child.
+		it("reopens and resends silently when the tab went stale overnight", async () => {
+			setMockState(makeSliceState({ currentLevel: MOCK_LEVEL }));
+			mockDispatch.mockReturnValue({
+				unwrap: vi
+					.fn()
+					.mockRejectedValueOnce({
+						errorType: ServerErrorType.LEVEL_NOT_OPENED_TODAY,
+						message: "Open this level before submitting",
+						status: 403,
+					})
+					.mockResolvedValue({ results: MOCK_RESULTS }),
+			});
+
+			const { result } = renderGameHook();
+
+			await act(async () => {
+				await result.current.handleSubmit();
+			});
+
+			expect(mockRecordLevelOpen).toHaveBeenCalledWith({
+				gameId: MOCK_GAME.id,
+				levelId: String(MOCK_LEVEL_ID),
+			});
+			// Only the mount fetch: the recovery must not reach the action that drives
+			// the screen, or the statements go under a loader in the middle of a submit.
+			expect(mockGetLevelById).toHaveBeenCalledOnce();
+			expect(mockSubmitAttempt).toHaveBeenCalledTimes(2);
+			expect(result.current.results).toEqual(MOCK_RESULTS);
+			expect(result.current.hasSubmitError).toBe(false);
+			expect(result.current.limitDetails).toBeNull();
 		});
 	});
 

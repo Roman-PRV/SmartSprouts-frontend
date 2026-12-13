@@ -4,7 +4,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DataStatus } from "~/libs/enums/enums";
+import { DataStatus, ServerErrorType } from "~/libs/enums/enums";
 import { type GameDescriptionDto } from "~/libs/types/types";
 
 const {
@@ -12,6 +12,7 @@ const {
 	mockClearCurrentLevel,
 	mockDispatch,
 	mockGetLevelById,
+	mockRecordLevelOpen,
 	mockSubmitAttempt,
 	mockUnwrap,
 	mockUseLanguageSync,
@@ -27,6 +28,7 @@ const {
 		mockClearCurrentLevel: vi.fn().mockReturnValue({ type: "arithmetic-game/clear" }),
 		mockDispatch: vi.fn(() => ({ unwrap: mockUnwrap })),
 		mockGetLevelById: vi.fn().mockReturnValue({ type: "arithmetic-game/get" }),
+		mockRecordLevelOpen: vi.fn().mockReturnValue({ type: "arithmetic-game/record-open" }),
 		mockSubmitAttempt: vi.fn().mockReturnValue({ type: "arithmetic-game/submit" }),
 		mockUnwrap,
 		mockUseLanguageSync: vi.fn<(callback: () => void) => void>(),
@@ -37,6 +39,7 @@ vi.mock("~/games/arithmetic/arithmetic", () => ({
 	actions: {
 		clearCurrentLevel: mockClearCurrentLevel,
 		getLevelById: mockGetLevelById,
+		recordLevelOpen: mockRecordLevelOpen,
 		submitAttempt: mockSubmitAttempt,
 	},
 	ErrorKind: { GENERIC: "generic", NOT_FOUND: "not_found" },
@@ -152,6 +155,62 @@ describe("useArithmeticGame", () => {
 		expect(result.current.submitResult).toEqual(MOCK_RESPONSE);
 	});
 
+	// The child has just finished working, so the refusal must not land as a
+	// failed submission — that reads as a wrong answer.
+	it("reports a submission refused by the limit as details, not as an error", async () => {
+		mockBoard.allMatched = true;
+		mockUnwrap.mockRejectedValueOnce({
+			details: {
+				limit_kind: "completed",
+				purchasing_enabled: true,
+				resets_at: "2026-09-30T00:00:00Z",
+			},
+			errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+			message: "Limit reached",
+			status: 403,
+		});
+
+		const { result } = renderGameHook();
+
+		await act(async () => {
+			await result.current.handleSubmit();
+		});
+
+		expect(result.current.limitDetails).toEqual({
+			limit_kind: "completed",
+			purchasing_enabled: true,
+			resets_at: "2026-09-30T00:00:00Z",
+		});
+		expect(result.current.hasSubmitError).toBe(false);
+		expect(result.current.submitResult).toBeNull();
+	});
+
+	// FR-005c: nothing was counted, so the level is opened again and the same
+	// answers go back out with nothing shown to the child.
+	it("reopens and resends silently when the tab went stale overnight", async () => {
+		mockBoard.allMatched = true;
+		mockUnwrap.mockRejectedValueOnce({
+			errorType: ServerErrorType.LEVEL_NOT_OPENED_TODAY,
+			message: "Open this level before submitting",
+			status: 403,
+		});
+
+		const { result } = renderGameHook();
+
+		await act(async () => {
+			await result.current.handleSubmit();
+		});
+
+		expect(mockRecordLevelOpen).toHaveBeenCalledWith({ gameId: "game-1", levelId: "3" });
+		// Only the mount fetch: the recovery must not reach the action that drives
+		// the screen, or the board goes under a loader in the middle of a submit.
+		expect(mockGetLevelById).toHaveBeenCalledOnce();
+		expect(mockSubmitAttempt).toHaveBeenCalledTimes(2);
+		expect(result.current.submitResult).toEqual(MOCK_RESPONSE);
+		expect(result.current.hasSubmitError).toBe(false);
+		expect(result.current.limitDetails).toBeNull();
+	});
+
 	it("resets the board and clears the result on reset", async () => {
 		mockBoard.allMatched = true;
 		const { result } = renderGameHook();
@@ -177,5 +236,45 @@ describe("useArithmeticGame", () => {
 		const { result } = renderGameHook();
 
 		expect(result.current.errorKind).toBe("not_found");
+	});
+
+	// Two truths about one rejection would be one too many: a consumer reading
+	// the error kind without knowing about limits would call a spent allowance
+	// a failed load.
+	it("reports a spent allowance as details and not as an error kind", () => {
+		setSliceState({
+			currentStatus: DataStatus.REJECTED,
+			error: {
+				details: {
+					limit_kind: "started",
+					purchasing_enabled: true,
+					resets_at: "2026-09-29T00:00:00Z",
+				},
+				errorType: ServerErrorType.LEVEL_LIMIT_REACHED,
+				message: "Limit reached",
+				status: 403,
+			},
+		});
+
+		const { result } = renderGameHook();
+
+		expect(result.current.limitDetails).toEqual({
+			limit_kind: "started",
+			purchasing_enabled: true,
+			resets_at: "2026-09-29T00:00:00Z",
+		});
+		expect(result.current.errorKind).toBeNull();
+	});
+
+	it("leaves the error kind alone for a failure that is not a limit", () => {
+		setSliceState({
+			currentStatus: DataStatus.REJECTED,
+			error: { message: "Server error", status: 500 },
+		});
+
+		const { result } = renderGameHook();
+
+		expect(result.current.errorKind).toBe("generic");
+		expect(result.current.limitDetails).toBeNull();
 	});
 });

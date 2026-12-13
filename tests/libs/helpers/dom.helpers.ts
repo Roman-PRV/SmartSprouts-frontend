@@ -2,7 +2,7 @@
  * Escapes special regex characters in a string.
  * @param text The string to escape
  */
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
  * Creates a regular expression to match a field label that might contain an optional asterisk.
@@ -15,7 +15,6 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
  * 2. Optional whitespace followed by an optional asterisk at the end.
  * 3. Case-insensitivity.
  * 4. Escaping special regex characters in the input text to prevent matching errors.
- *
  * @param text The exact translation string or label text to match
  * @returns A RegExp object for matching the label
  */

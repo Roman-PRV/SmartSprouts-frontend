@@ -22,6 +22,8 @@ export {
 } from "./libs/validation-schemas/auth.validation-schemas";
 export {
 	acceptConsents,
+	consentRequired,
+	declineConsents,
 	getAuthenticatedUser,
 	login,
 	loginWithGoogle,
